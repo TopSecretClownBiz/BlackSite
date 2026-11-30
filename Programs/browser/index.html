@@ -21,7 +21,6 @@
       overflow: hidden;
     }
 
-    /* Top Title Bar */
     .title-bar {
       background: linear-gradient(90deg, #008000, #00ff00);
       color: #000;
@@ -43,7 +42,6 @@
       margin-left: 2px;
     }
 
-    /* Classic Menu Toolbar */
     .menu-bar {
       background: #111;
       border-bottom: 1px solid #00ff00;
@@ -62,7 +60,6 @@
       color: #000;
     }
 
-    /* Navigation & Address Toolbar */
     .nav-bar {
       background: #1a1a1a;
       border-bottom: 1px solid #00ff00;
@@ -104,7 +101,6 @@
       font-size: 13px;
     }
 
-    /* Bookmarks Toolbar */
     .bookmarks-bar {
       background: #0d0d0d;
       border-bottom: 2px solid #00ff00;
@@ -127,7 +123,6 @@
       color: #000;
     }
 
-    /* Main Viewport (Where Websites Render) */
     #viewport {
       flex: 1;
       overflow-y: auto;
@@ -135,7 +130,6 @@
       background: #050510;
     }
 
-    /* Retro Webpage Styling */
     .retro-page {
       max-width: 760px;
       margin: 0 auto;
@@ -211,7 +205,6 @@
       font-weight: bold;
     }
 
-    /* Bottom Status Bar */
     .status-bar {
       background: #111;
       border-top: 1px solid #00ff00;
@@ -224,15 +217,13 @@
 </head>
 <body>
 
-  <!-- Title Bar -->
   <div class="title-bar">
-    <span>🌐 Bozosoft ClownExplorer 4.0 - [NODE 66-B INTRANET]</span>
+    <span>Bozosoft ClownExplorer 4.0 - [NODE 66-B INTRANET]</span>
     <div class="window-controls">
       <button onclick="window.close()" title="Close Tab">X</button>
     </div>
   </div>
 
-  <!-- Classic Menu Bar -->
   <div class="menu-bar">
     <span><u>F</u>ile</span>
     <span><u>E</u>dit</span>
@@ -242,28 +233,24 @@
     <span><u>H</u>elp</span>
   </div>
 
-  <!-- Navigation & URL Toolbar -->
   <div class="nav-bar">
-    <button class="nav-btn" onclick="loadPage('guestbook')">◀ Back</button>
-    <button class="nav-btn" onclick="refreshPage()">↻ Refresh</button>
-    <button class="nav-btn" onclick="loadPage('guestbook')">⌂ Home</button>
+    <button class="nav-btn" onclick="loadPage('guestbook')">Back</button>
+    <button class="nav-btn" onclick="refreshPage()">Refresh</button>
+    <button class="nav-btn" onclick="loadPage('guestbook')">Home</button>
     <span class="address-label">Address:</span>
     <input type="text" id="url-input" value="http://clownops-66b.net" onkeydown="if(event.key==='Enter') goUrl()" />
     <button class="nav-btn" onclick="goUrl()">GO</button>
   </div>
 
-  <!-- Bookmarks Bar -->
   <div class="bookmarks-bar">
     <span><strong>Bookmarks:</strong></span>
-    <span class="bookmark-link" onclick="loadPage('guestbook')">[★ Node 66-B Guestbook]</span>
-    <span class="bookmark-link" onclick="loadPage('portal')">[⚠ Project HONK-RIFT Logs]</span>
-    <span class="bookmark-link" onclick="loadPage('kidnapster')">[☠ Kidnapster P2P FAQ]</span>
+    <span class="bookmark-link" onclick="loadPage('guestbook')">[Node 66-B Guestbook]</span>
+    <span class="bookmark-link" onclick="loadPage('portal')">[Project HONK-RIFT Logs]</span>
+    <span class="bookmark-link" onclick="loadPage('kidnapster')">[Kidnapster P2P FAQ]</span>
   </div>
 
-  <!-- Main Webpage Content -->
   <div id="viewport"></div>
 
-  <!-- Bottom Status Bar -->
   <div class="status-bar">
     <span id="status-text">Done. Connected via 56k ClownModem.</span>
     <span>Security: COMPROMISED</span>
@@ -273,79 +260,68 @@
     const pages = {
       guestbook: {
         url: "http://clownops-66b.net",
-        html: `
-          <div class="retro-page">
-            <div class="retro-header">
-              <h1>~*~ WELCOME TO BLACKSITE NODE 66-B GUESTBOOK ~*~</h1>
-              <p style="color:#00ffff; margin:0;">Authorized ClownOps Research Personnel Only (Est. 1989)</p>
-            </div>
-
-            <div class="marquee-box">
-              <marquee scrollamount="5">*** NOTICE: DIMENSIONAL RIFT CONTAINMENT AT 12% — DO NOT FEED THE JESTERS ***</marquee>
-            </div>
-
-            <div class="guestbook-entry">
-              <div class="entry-meta">Posted by: <strong>Dr_Vance</strong> | Date: 10/31/1989 02:14 AM</div>
-              <p>If anyone outside Sector 4 can still read this board, DO NOT open the portal relay again. They aren't programs—they came THROUGH the monitor. I hid the containment patch on Kidnapster before they locked my terminal. Search code: <span class="secret-code">HONK-66B</span></p>
-            </div>
-
-            <div class="guestbook-entry">
-              <div class="entry-meta">Posted by: <strong>BOZO_ROOT</strong> | Date: 10/31/1989 02:19 AM</div>
-              <p style="color:#ff66ff;">HAHAHA!! Silly doctor left the door unlocked!! It's so cramped inside this little box... won't someone come play with us?! HONK HONK!! 🤡🎈</p>
-            </div>
-
-            <div class="guestbook-entry">
-              <div class="entry-meta">Posted by: <strong>SysAdmin_K</strong> | Date: 10/30/1989 11:45 PM</div>
-              <p>Reminder: Stop downloading pirated calliope MIDIs on Kidnapster during shift hours. Bandwidth on Node 66-B is already unstable.</p>
-            </div>
-
-            <div class="counter-box">
-              You are visitor number: <span class="counter-digits">000666</span>
-            </div>
-          </div>
-        `
+        html: '<div class="retro-page">' +
+          '<div class="retro-header">' +
+            '<h1>~*~ WELCOME TO BLACKSITE NODE 66-B GUESTBOOK ~*~</h1>' +
+            '<p style="color:#00ffff; margin:0;">Authorized ClownOps Research Personnel Only (Est. 1989)</p>' +
+          '</div>' +
+          '<div class="marquee-box">' +
+            '<marquee scrollamount="5">*** NOTICE: DIMENSIONAL RIFT CONTAINMENT AT 12% - DO NOT FEED THE JESTERS ***</marquee>' +
+          '</div>' +
+          '<div class="guestbook-entry">' +
+            '<div class="entry-meta">Posted by: <strong>Dr_Vance</strong> | Date: 10/31/1989 02:14 AM</div>' +
+            '<p>If anyone outside Sector 4 can still read this board, DO NOT open the portal relay again. They are not programs - they came THROUGH the monitor. I hid the containment patch on Kidnapster before they locked my terminal. Search code: <span class="secret-code">HONK-66B</span></p>' +
+          '</div>' +
+          '<div class="guestbook-entry">' +
+            '<div class="entry-meta">Posted by: <strong>BOZO_ROOT</strong> | Date: 10/31/1989 02:19 AM</div>' +
+            '<p style="color:#ff66ff;">HAHAHA!! Silly doctor left the door unlocked!! It is so cramped inside this little box... will someone come play with us?! HONK HONK!!</p>' +
+          '</div>' +
+          '<div class="guestbook-entry">' +
+            '<div class="entry-meta">Posted by: <strong>SysAdmin_K</strong> | Date: 10/30/1989 11:45 PM</div>' +
+            '<p>Reminder: Stop downloading pirated calliope MIDIs on Kidnapster during shift hours. Bandwidth on Node 66-B is already unstable.</p>' +
+          '</div>' +
+          '<div class="counter-box">' +
+            'You are visitor number: <span class="counter-digits">000666</span>' +
+          '</div>' +
+        '</div>'
       },
       portal: {
         url: "http://clownops-66b.net",
-        html: `
-          <div class="retro-page" style="border-color:#ff0000;">
-            <div class="retro-header">
-              <h1 style="color:#ff3333;">[CLASSIFIED] PROJECT HONK-RIFT</h1>
-              <p style="color:#aaa; margin:0;">Department of Metaphysical Containment</p>
-            </div>
-            <p><strong>INCIDENT SUMMARY:</strong> At 01:58 hours, sub-level server rack #4 spontaneously manifested balloons, confetti, and three hostile entities matching Circus-Class anomalies.</p>
-            <p><strong>STATUS:</strong> Entities successfully trapped inside local OS shell (<em>FUNDOS 89</em>). External network bridge severed until an outside user executes <span class="secret-code">HONK-66B</span>.</p>
-            <p style="color:#ffff00;"><em>"Whatever you do, do not let them trick you into running their payload."</em></p>
-          </div>
-        `
+        html: '<div class="retro-page" style="border-color:#ff0000;">' +
+          '<div class="retro-header">' +
+            '<h1 style="color:#ff3333;">[CLASSIFIED] PROJECT HONK-RIFT</h1>' +
+            '<p style="color:#aaa; margin:0;">Department of Metaphysical Containment</p>' +
+          '</div>' +
+          '<p><strong>INCIDENT SUMMARY:</strong> At 01:58 hours, sub-level server rack #4 spontaneously manifested balloons, confetti, and three hostile entities matching Circus-Class anomalies.</p>' +
+          '<p><strong>STATUS:</strong> Entities successfully trapped inside local OS shell (<em>FUNDOS 89</em>). External network bridge severed until an outside user executes <span class="secret-code">HONK-66B</span>.</p>' +
+          '<p style="color:#ffff00;"><em>"Whatever you do, do not let them trick you into running their payload."</em></p>' +
+        '</div>'
       },
       kidnapster: {
         url: "http://clownops-66b.net",
-        html: `
-          <div class="retro-page" style="border-color:#00ff00;">
-            <div class="retro-header">
-              <h1 style="color:#00ff00;">KIDNAPSTER P2P — USER GUIDE</h1>
-            </div>
-            <p>Welcome to <strong>Kidnapster v1.04</strong>, the premier underground file-sharing utility for FUNDOS 89.</p>
-            <ul>
-              <li>Open <strong>Kidnapster</strong> from your desktop or DON'T START menu.</li>
-              <li>Enter an exact <strong>Hash Code</strong> (like <span class="secret-code">HONK-66B</span>) into the search bar to locate unlisted files.</li>
-              <li>Download at your own risk—ClownOps is not responsible for cursed executables.</li>
-            </ul>
-          </div>
-        `
+        html: '<div class="retro-page" style="border-color:#00ff00;">' +
+          '<div class="retro-header">' +
+            '<h1 style="color:#00ff00;">KIDNAPSTER P2P - USER GUIDE</h1>' +
+          '</div>' +
+          '<p>Welcome to <strong>Kidnapster v1.04</strong>, the premier underground file-sharing utility for FUNDOS 89.</p>' +
+          '<ul>' +
+            '<li>Open <strong>Kidnapster</strong> from your desktop or DON\'T START menu.</li>' +
+            '<li>Enter an exact <strong>Hash Code</strong> (like <span class="secret-code">HONK-66B</span>) into the search bar to locate unlisted files.</li>' +
+            '<li>Download at your own risk - ClownOps is not responsible for cursed executables.</li>' +
+          '</ul>' +
+        '</div>'
       }
+    };
 
-      };
-function loadPage(pageKey) {
-const page = pages[pageKey];
-if (!page) return;
-document.getElementById("url-input").value = page.url;
-document.getElementById("viewport").innerHTML = page.html;
-document.getElementById("status-text").textContent = "Loaded: " + page.url;
-}
-function refreshPage() {
-const currentUrl = document.getElementById("url-input").value.toLowerCase();
+    function loadPage(pageKey) {
+      const page = pages[pageKey];
+      if (!page) return;
+      document.getElementById("url-input").value = page.url;
+      document.getElementById("viewport").innerHTML = page.html;
+      document.getElementById("status-text").textContent = "Loaded: " + page.url;
+    }
+
+    function refreshPage() {const currentUrl = document.getElementById("url-input").value.toLowerCase();
 document.getElementById("status-text").textContent = "Reloading...";
 setTimeout(() => {
 if (currentUrl.includes("rift")) loadPage("portal");
@@ -362,15 +338,14 @@ loadPage("kidnapster");
 } else if (val.includes("guestbook") || val.includes("clownops")) {
 loadPage("guestbook");
 } else {
-document.getElementById("viewport").innerHTML = `
-
-ERROR 404 — EXTERNAL INTERNET SEVERED
-Node 66-B is quarantined. Only local intranet pages are reachable.
-Return to Guestbook
-
-`;
+document.getElementById("viewport").innerHTML =
+'' +
+'ERROR 404 - EXTERNAL INTERNET SEVERED' +
+'Node 66-B is quarantined. Only local intranet pages are reachable.' +
+'Return to Guestbook' +
+'';
 document.getElementById("status-text").textContent = "Connection refused.";
 }
 }
-// Load default homepage on open
 loadPage("guestbook");
+
