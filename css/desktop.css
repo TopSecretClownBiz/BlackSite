@@ -10,6 +10,12 @@ body {
 #desktop {
   width: 100vw;
   height: 100vh;
+  padding: 10px 10px 50px 10px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  flex-wrap: wrap;
+  align-content: flex-start;
   background: url('../assets/pics/fundos-wallpaper.jpg') no-repeat center center fixed;
   background-size: cover;
   image-rendering: pixelated;
@@ -17,16 +23,22 @@ body {
 
 .icon {
   width: 80px;
-  margin: 10px;
+  margin: 8px;
   text-align: center;
   cursor: pointer;
+  text-shadow: 1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000;
 }
 
 .icon img {
   width: 48px;
   height: 48px;
   display: block;
-  margin: 0 auto;
+  margin: 0 auto 4px auto;
+}
+
+.icon p {
+  margin: 0;
+  font-size: 13px;
 }
 
 #taskbar {
@@ -36,6 +48,7 @@ body {
   background: lime;
   padding: 5px;
   text-align: left;
+  z-index: 999;
 }
 
 #start-button {
