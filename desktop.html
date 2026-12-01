@@ -76,5 +76,27 @@
   <div id="window-container"></div>
 
   <script src="js/desktop.js"></script>
+  
+```html
+<iframe 
+  id="debugger-overlay" 
+  src="" 
+  allowtransparency="true"
+  style="display:none; position:fixed; top:0; left:0; width:100vw; height:100vh; border:none; z-index:9999; background:transparent;">
+</iframe>
+
+<script>
+  function openDebugger() {
+    const overlay = document.getElementById("debugger-overlay");
+    overlay.src = "debugger.html";
+    overlay.style.display = "block";
+  }
+
+  function closeDebugger() {
+    const overlay = document.getElementById("debugger-overlay");
+    overlay.style.display = "none";
+    overlay.src = "";
+  }
+</script>
 </body>
 </html>
