@@ -2,36 +2,32 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>BOZOSOFT DEBUGGER.EXE v1.04</title>
+<title>BOZOSOFT DEBUGGER.EXE</title>
 <style>
-  /* --- RETRO WIN95 / FUNDOS 89 STYLING --- */
   * {
     box-sizing: border-box;
     user-select: none;
   }
 
-  body {
+  html, body {
     margin: 0;
     padding: 0;
     width: 100vw;
     height: 100vh;
-    background-color: #008080; /* Classic teal fallback; transparent if embedded */
+    background: transparent !important; /* Lets your fundOS desktop show through! */
     font-family: "Courier New", Courier, monospace;
     overflow: hidden;
   }
 
-  /* Custom Flyswatter Cursor during Battle Phase */
   body.swatter-active {
-    /* Replace URL with your custom 32x32 flyswatter.png if desired */
-    cursor: url('assets/swatter.png') 16 16, crosshair;
+    cursor: crosshair;
   }
 
-  /* Retro Window Dialog */
   .win95-box {
     position: fixed;
     top: 20px;
-    left: 20px;
-    width: 320px;
+    right: 20px; /* Positioned on the right so left icons stay clear */
+    width: 310px;
     background: #c0c0c0;
     border-top: 2px solid #ffffff;
     border-left: 2px solid #ffffff;
@@ -46,7 +42,7 @@
     background: linear-gradient(90deg, #800000, #ff0000);
     color: #ffffff;
     font-weight: bold;
-    padding: 3px 6px;
+    padding: 4px 6px;
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -62,12 +58,11 @@
   .status-display {
     background: #000000;
     color: #00ff00;
-    font-size: 20px;
+    font-size: 18px;
     font-weight: bold;
     padding: 8px;
     margin: 8px 0;
     border: 2px inset #808080;
-    letter-spacing: 1px;
   }
 
   .btn-95 {
@@ -76,7 +71,7 @@
     border-left: 2px solid #ffffff;
     border-right: 2px solid #404040;
     border-bottom: 2px solid #404040;
-    padding: 5px 14px;
+    padding: 6px 14px;
     font-family: inherit;
     font-weight: bold;
     font-size: 12px;
@@ -91,67 +86,63 @@
     border-bottom: 2px solid #ffffff;
   }
 
-  /* Recycle Bin Target (Bottom Right) */
-  #recycle-bin {
+  /* Invisible drop zone aligned over your real Recycle Bin icon */
+  #recycle-dropzone {
     position: fixed;
-    bottom: 30px;
-    right: 30px;
-    width: 84px;
-    padding: 8px;
-    text-align: center;
-    color: #ffffff;
-    font-size: 12px;
-    text-shadow: 1px 1px #000000;
-    border: 1px dashed transparent;
+    bottom: 45px;
+    left: 10px;
+    width: 110px;
+    height: 110px;
+    border: 2px dashed transparent;
     z-index: 500;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #ffff00;
+    font-weight: bold;
+    font-size: 11px;
+    text-shadow: 1px 1px #000;
   }
 
-  #recycle-bin.drag-over {
-    background: rgba(255, 0, 255, 0.3);
-    border: 1px dashed #ffffff;
+  #recycle-dropzone.active-cleanup {
+    border-color: rgba(255, 255, 0, 0.6);
   }
 
-  #recycle-bin .icon {
-    font-size: 40px;
-    display: block;
-    margin-bottom: 4px;
+  #recycle-dropzone.drag-over {
+    background: rgba(255, 0, 255, 0.35);
+    border: 2px dashed #ffffff;
   }
 
-  /* Cockroach Sprites */
   .roach {
     position: fixed;
-    width: 48px;
-    height: 48px;
+    width: 44px;
+    height: 44px;
     z-index: 1000;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 34px;
-    transition: transform 0.08s linear;
-  }
-
-  .roach img {
-    width: 100%;
-    height: 100%;
-    pointer-events: none;
+    font-size: 12px;
+    background: #3b1e08;
+    border: 2px solid #000000;
+    border-radius: 50%;
+    color: #ff0000;
+    font-weight: bold;
   }
 
   .roach.dead {
+    background: #ff00ff;
+    border-color: #00ff00;
+    color: #ffff00;
     cursor: grab;
     z-index: 900;
-  }
-
-  .roach.dead:active {
-    cursor: grabbing;
   }
 </style>
 </head>
 <body>
 
-  <!-- DEBUGGER CONTROL WINDOW -->
-  <div class="win95-box" id="debugger-window">
+  <div class="win95-box">
     <div class="title-bar">
-      <span>🤡 DEBUGGER.EXE - NODE 66-B</span>
+      <span>DEBUGGER.EXE - NODE 66-B</span>
       <button class="btn-95" style="padding: 0 5px; margin:0;" onclick="giveUp()">X</button>
     </div>
     <div class="window-body">
@@ -162,7 +153,7 @@
       <div id="bug-counter" style="font-size: 12px; margin-bottom: 8px;">
         BUGS REMAINING: 0
       </div>
-      <div id="controls">
+      <div>
         <button class="btn-95" id="start-btn" onclick="startCountdown()">RUN DEBUGGER</button>
         <button class="btn-95" id="retry-btn" onclick="startCountdown()" style="display:none;">RETRY</button>
         <button class="btn-95" onclick="giveUp()">GIVE UP</button>
@@ -170,51 +161,47 @@
     </div>
   </div>
 
-  <!-- RECYCLE BIN FOR CLEANUP PHASE -->
-  <div id="recycle-bin">
-    <span class="icon" id="bin-icon">🗑️</span>
-    <span id="bin-label">Recycle Bin</span>
-  </div>
+  <!-- Drop target for cleanup phase -->
+  <div id="recycle-dropzone"></div>
 
 <script>
-  // ==========================================
-  // 1. CONFIGURATION (TWEAK THESE ANYTIME!)
-  // ==========================================
-  const TOTAL_ROACHES = 10;       // How many bugs spawn
-  const BATTLE_SECONDS = 15;      // Seconds to smash them all
-  const USE_CUSTOM_IMAGES = false; // Flip to true once you add your .gif/.png files!
+  const TOTAL_ROACHES = 10;
+  const BATTLE_SECONDS = 15;
 
-  const IMG_ROACH_ALIVE = "assets/roach_walk.gif";
-  const IMG_ROACH_DEAD  = "assets/roach_dead.png";
-
-  // ==========================================
-  // 2. WEB AUDIO SYNTHESIZER (0 KB SOUND!)
-  // ==========================================
   let audioCtx = null;
   let pulseTimeout = null;
   let pulseStep = 0;
-  // Classic 4-note descending Space Invaders bassline (Hz)
   const BASS_NOTES = [110.00, 98.00, 92.50, 82.41];
 
   function initAudio() {
-    if (!audioCtx) {
-      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    }
-    if (audioCtx.state === 'suspended') {
-      audioCtx.resume();
-    }
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    } catch (e) {}
   }
 
-  // Accelerating heartbeat tone generator
+  function playTone(freq, duration, type = "square", volume = 0.15) {
+    if (!audioCtx) return;
+    try {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(volume, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + duration);
+    } catch (e) {}
+  }
+
   function startPulseGenerator() {
     pulseStep = 0;
     function tick() {
       if (gameState !== "BATTLE") return;
-
       playTone(BASS_NOTES[pulseStep % BASS_NOTES.length], 0.09, "square", 0.12);
       pulseStep++;
-
-      // Speeds up as timeLeft gets closer to 0!
       const ratio = Math.max(0.1, timeLeft / BATTLE_SECONDS);
       const nextDelay = Math.max(110, Math.floor(ratio * 650));
       pulseTimeout = setTimeout(tick, nextDelay);
@@ -226,57 +213,30 @@
     clearTimeout(pulseTimeout);
   }
 
-  function playTone(freq, duration, type = "square", volume = 0.15) {
-    if (!audioCtx) return;
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-    osc.type = type;
-    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-    gain.gain.setValueAtTime(volume, audioCtx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
-
-    osc.connect(gain);
-    gain.connect(audioCtx.destination);
-    osc.start();
-    osc.stop(audioCtx.currentTime + duration);
-  }
-
-  // Funny high-pitched synthesized bug scream + slap!
   function playRoachScream() {
     if (!audioCtx) return;
-    const now = audioCtx.currentTime;
+    try {
+      const now = audioCtx.currentTime;
+      playTone(140, 0.06, "sawtooth", 0.25);
 
-    // 1. Slap impact noise
-    playTone(140, 0.06, "sawtooth", 0.25);
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "sawtooth";
+      const startPitch = 900 + Math.random() * 500;
+      osc.frequency.setValueAtTime(startPitch, now);
+      osc.frequency.exponentialRampToValueAtTime(startPitch * 1.35, now + 0.08);
+      osc.frequency.exponentialRampToValueAtTime(320, now + 0.28);
 
-    // 2. High-pitched descending squeal
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-    osc.type = "sawtooth";
-
-    const startPitch = 900 + Math.random() * 500; // Random tiny voice pitch
-    osc.frequency.setValueAtTime(startPitch, now);
-    osc.frequency.exponentialRampToValueAtTime(startPitch * 1.35, now + 0.08);
-    osc.frequency.exponentialRampToValueAtTime(320, now + 0.28);
-
-    gain.gain.setValueAtTime(0.18, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
-
-    osc.connect(gain);
-    gain.connect(audioCtx.destination);
-    osc.start(now);
-    osc.stop(now + 0.29);
+      gain.gain.setValueAtTime(0.18, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.29);
+    } catch (e) {}
   }
 
-  function playTrashCrunch() {
-    playTone(220, 0.07, "triangle", 0.2);
-    setTimeout(() => playTone(160, 0.09, "triangle", 0.2), 60);
-  }
-
-  // ==========================================
-  // 3. GAME STATE & LOOP
-  // ==========================================
-  let gameState = "IDLE"; // IDLE | COUNTDOWN | BATTLE | CLEANUP | DONE | FAILED
+  let gameState = "IDLE";
   let timeLeft = BATTLE_SECONDS;
   let timerInterval = null;
   let moveInterval = null;
@@ -287,6 +247,7 @@
   const instructionText = document.getElementById("instruction-text");
   const startBtn = document.getElementById("start-btn");
   const retryBtn = document.getElementById("retry-btn");
+  const dropzone = document.getElementById("recycle-dropzone");
 
   function clearAllRoaches() {
     roaches.forEach(r => r.el.remove());
@@ -294,6 +255,8 @@
     clearInterval(moveInterval);
     clearInterval(timerInterval);
     stopPulseGenerator();
+    dropzone.classList.remove("active-cleanup");
+    dropzone.textContent = "";
   }
 
   function startCountdown() {
@@ -310,7 +273,7 @@
 
     let count = 3;
     timerDisplay.style.color = "#ffff00";
-    timerDisplay.textContent = `GET READY: ${count}...`;
+    timerDisplay.textContent = "GET READY: " + count + "...";
     instructionText.textContent = "BUGS ENTERING SYSTEM...";
     playTone(440, 0.1, "square", 0.15);
 
@@ -321,7 +284,7 @@
       }
       count--;
       if (count > 0) {
-        timerDisplay.textContent = `GET READY: ${count}...`;
+        timerDisplay.textContent = "GET READY: " + count + "...";
         playTone(440, 0.1, "square", 0.15);
       } else {
         clearInterval(cdInterval);
@@ -337,7 +300,7 @@
     document.body.classList.add("swatter-active");
 
     timerDisplay.style.color = "#ff3333";
-    instructionText.textContent = "SMASH ALL BUGS BEFORE OVERFLOW!";
+    instructionText.textContent = "CLICK ALL BUGS BEFORE OVERFLOW!";
     updateHUD();
     startPulseGenerator();
 
@@ -355,71 +318,63 @@
     for (let i = 0; i < amount; i++) {
       const el = document.createElement("div");
       el.className = "roach";
+      el.textContent = "BUG";
 
-      if (USE_CUSTOM_IMAGES) {
-        const img = document.createElement("img");
-        img.src = IMG_ROACH_ALIVE;
-        el.appendChild(img);
-      } else {
-        el.textContent = "🪳";
-      }
-
-      // Spawn along random screen edges
       const x = Math.random() * (window.innerWidth - 80) + 20;
-const y = Math.random() * (window.innerHeight - 100) + 40;
-el.style.left = x + "px";
-el.style.top = y + "px";
-const roachObj = {
-id: i,
-el: el,
-x: x,
-y: y,
-vx: (Math.random() - 0.5) * 14,
-vy: (Math.random() - 0.5) * 14,
-alive: true
-};
-// Swat on Click
-el.addEventListener("mousedown", (e) => {
-if (gameState === "BATTLE" && roachObj.alive) {
-e.stopPropagation();
-smashRoach(roachObj);
-}
-});
-document.body.appendChild(el);
-roaches.push(roachObj);
-}
-updateHUD();
-}
-function startRoachMovement() {
-moveInterval = setInterval(() => {
-roaches.forEach(r => {
-if (!r.alive) return;
-// Random jittery cockroach direction changes
-if (Math.random() < 0.2) {
-r.vx = (Math.random() - 0.5) * 18;
-r.vy = (Math.random() - 0.5) * 18;
-}
-r.x += r.vx;
-r.y += r.vy;
-// Bounce off screen edges
-if (r.x < 10 || r.x > window.innerWidth - 60) r.vx *= -1;
-if (r.y < 10 || r.y > window.innerHeight - 60) r.vy *= -1;
-const angle = Math.atan2(r.vy, r.vx) * (180 / Math.PI) + 90;
-r.el.style.left = r.x + "px";
-r.el.style.top = r.y + "px";
-r.el.style.transform = rotate(${angle}deg);
-});
-}, 50);
-}
-function smashRoach(roachObj) {
-roachObj.alive = false;
-roachObj.el.classList.add("dead");
+      const y = Math.random() * (window.innerHeight - 100) + 40;
+      el.style.left = x + "px";
+      el.style.top = y + "px";
+
+      const roachObj = {
+        id: i,
+        el: el,
+        x: x,
+        y: y,
+        vx: (Math.random() - 0.5) * 14,
+        vy: (Math.random() - 0.5) * 14,
+        alive: true
+      };
+
+      el.addEventListener("mousedown", (e) => {
+        if (gameState === "BATTLE" && roachObj.alive) {
+          e.stopPropagation();
+          smashRoach(roachObj);
+        }
+      });
+
+      document.body.appendChild(el);
+      roaches.push(roachObj);
+    }
+    updateHUD();
+  }
+
+  function startRoachMovement() {
+    moveInterval = setInterval(() => {
+      roaches.forEach(r => {
+        if (!r.alive) return;
+        if (Math.random() < 0.2) {
+          r.vx = (Math.random() - 0.5) * 18;
+          r.vy = (Math.random() - 0.5) * 18;
+        }
+        r.x += r.vx;
+        r.y += r.vy;
+        if (r.x < 10 || r.x > window.innerWidth - 60) r.vx *= -1;
+        if (r.y < 10 || r.y > window.innerHeight - 60) r.vy *= -1;
+
+        const angle = Math.atan2(r.vy, r.vx) * (180 / Math.PI) + 90;
+        r.el.style.left = r.x + "px";
+        r.el.style.top = r.y + "px";
+        r.el.style.transform = "rotate(" + angle + "deg)";
+      });
+    }, 50);
+  }
+
+  function smashRoach(roachObj) {
+    roachObj.alive = false;
+    roachObj.el.classList.add("dead");
+    roachObj.el.textContent = "GOO";
+
 playRoachScream();
-if (USE_CUSTOM_IMAGES) {
-roachObj.el.querySelector("img").src = IMG_ROACH_DEAD;
-} else {
-roachObj.el.textContent = "💥";
-}
 updateHUD();
 const aliveCount = roaches.filter(r => r.alive).length;
 if (aliveCount === 0) {
@@ -432,15 +387,15 @@ clearInterval(timerInterval);
 clearInterval(moveInterval);
 stopPulseGenerator();
 document.body.classList.remove("swatter-active");
-// Victory jingle
 playTone(523.25, 0.1, "square", 0.15);
 setTimeout(() => playTone(659.25, 0.1, "square", 0.15), 110);
 setTimeout(() => playTone(783.99, 0.25, "square", 0.15), 220);
 timerDisplay.style.color = "#00ff00";
 timerDisplay.textContent = "THREAT NEUTRALIZED";
-instructionText.textContent = "DRAG DEAD BUGS TO RECYCLE BIN TO FINISH!";
+instructionText.textContent = "DRAG GOO TO RECYCLE BIN!";
+dropzone.classList.add("active-cleanup");
+dropzone.textContent = "DROP HERE";
 updateHUD();
-// Enable Drag-and-Drop on squashed roaches
 roaches.forEach(r => {
 r.el.setAttribute("draggable", "true");
 r.el.addEventListener("dragstart", (e) => {
@@ -462,62 +417,50 @@ retryBtn.style.display = "inline-block";
 }
 function completeDebugger() {
 gameState = "DONE";
+dropzone.classList.remove("active-cleanup");
+dropzone.textContent = "";
 timerDisplay.style.color = "#00ffff";
 timerDisplay.textContent = "FILE DEBUGGED!";
-instructionText.textContent = "MEMORY CLEAN. YOU MAY RETURN TO DESKTOP.";
-document.getElementById("bin-icon").textContent = "♻️";
-// Saves completion flag so your other pages/apps know you beat it!
+instructionText.textContent = "MEMORY CLEAN. CLICK X TO CLOSE.";
 localStorage.setItem("fundos_debugger_complete", "true");
 }
 function giveUp() {
 clearAllRoaches();
 document.body.classList.remove("swatter-active");
-gameState = "IDLE";
-timerDisplay.style.color = "#00ff00";
-timerDisplay.textContent = "ABORTED";
-instructionText.textContent = "DEBUGGING CANCELLED BY USER.";
-startBtn.style.display = "inline-block";
-retryBtn.style.display = "none";
-bugCounter.textContent = "BUGS REMAINING: 0";
-// Note: If embedded as an overlay/iframe, you can trigger parent.closeDebugger() here
+if (window.parent && window.parent.closeDebugger) {
+window.parent.closeDebugger();
+} else {
+window.location.href = "desktop.html";
+}
 }
 function updateHUD() {
 if (gameState === "BATTLE") {
-timerDisplay.textContent = TIME: ${timeLeft.toFixed(1)}s;
+timerDisplay.textContent = "TIME: " + timeLeft.toFixed(1) + "s";
 const aliveCount = roaches.filter(r => r.alive).length;
-bugCounter.textContent = LIVE BUGS: ${aliveCount};
+bugCounter.textContent = "LIVE BUGS: " + aliveCount;
 } else if (gameState === "CLEANUP") {
-const remainingGoo = roaches.length;
-bugCounter.textContent = SPLATTER TO CLEAN: ${remainingGoo};
+bugCounter.textContent = "GOO TO CLEAN: " + roaches.length;
 }
 }
-// ==========================================
-// 4. RECYCLE BIN DRAG & DROP LOGIC
-// ==========================================
-const recycleBin = document.getElementById("recycle-bin");
-recycleBin.addEventListener("dragover", (e) => {
+dropzone.addEventListener("dragover", (e) => {
 e.preventDefault();
-if (gameState === "CLEANUP") {
-recycleBin.classList.add("drag-over");
-}
+if (gameState === "CLEANUP") dropzone.classList.add("drag-over");
 });
-recycleBin.addEventListener("dragleave", () => {
-recycleBin.classList.remove("drag-over");
+dropzone.addEventListener("dragleave", () => {
+dropzone.classList.remove("drag-over");
 });
-recycleBin.addEventListener("drop", (e) => {
+dropzone.addEventListener("drop", (e) => {
 e.preventDefault();
-recycleBin.classList.remove("drag-over");
+dropzone.classList.remove("drag-over");
 if (gameState !== "CLEANUP") return;
 const roachId = parseInt(e.dataTransfer.getData("text/plain"), 10);
 const index = roaches.findIndex(r => r.id === roachId);
 if (index !== -1) {
 roaches[index].el.remove();
 roaches.splice(index, 1);
-playTrashCrunch();
+playTone(220, 0.07, "triangle", 0.2);
 updateHUD();
-if (roaches.length === 0) {
-completeDebugger();
-}
+if (roaches.length === 0) completeDebugger();
 }
 });
 
