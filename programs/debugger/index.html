@@ -423,6 +423,7 @@ timerDisplay.style.color = "#00ffff";
 timerDisplay.textContent = "FILE DEBUGGED!";
 instructionText.textContent = "MEMORY CLEAN. CLICK X TO CLOSE.";
 localStorage.setItem("fundos_debugger_complete", "true");
+notifyDesktop();
 }
 function giveUp() {
 clearAllRoaches();
@@ -430,7 +431,7 @@ document.body.classList.remove("swatter-active");
 if (window.parent && window.parent.closeDebugger) {
 window.parent.closeDebugger();
 } else {
-window.location.href = "desktop.html";
+window.location.href = "../../desktop.html";
 }
 }
 function updateHUD() {
@@ -464,3 +465,34 @@ if (roaches.length === 0) completeDebugger();
 }
 });
 
+// Line the drop zone up with the real Recycle Bin icon on the desktop.
+// Only works when the debugger is running inside the desktop; otherwise it
+// quietly keeps the default bottom-left spot from the CSS.
+function alignDropzone() {
+  try {
+    if (window.parent === window) return;
+    const img = window.parent.document.querySelector('img[alt="Recycle Bin"]');
+    if (!img) return;
+    const r = img.closest(".icon").getBoundingClientRect();
+    dropzone.style.left = (r.left - 15) + "px";
+    dropzone.style.top = (r.top - 10) + "px";
+    dropzone.style.bottom = "auto";
+    dropzone.style.width = (r.width + 30) + "px";
+    dropzone.style.height = (r.height + 20) + "px";
+  } catch (e) {}
+}
+alignDropzone();
+window.addEventListener("resize", alignDropzone);
+
+// Tell the desktop the job is done (the desktop can react to this later).
+function notifyDesktop() {
+  try {
+    if (window.parent !== window && window.parent.onDebuggerComplete) {
+      window.parent.onDebuggerComplete();
+    }
+  } catch (e) {}
+}
+
+</script>
+</body>
+</html>
