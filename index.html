@@ -1,66 +1,498 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>ACCESS DENIED</title>
-  <style>
-    body {
-      background-color: black;
-      color: #00ffcc;
-      font-family: 'Courier New', Courier, monospace;
-      text-align: center;
-      padding: 5vh 10vw;
-    }
-    h1 {
-      font-size: 2em;
-      text-transform: uppercase;
-      margin-bottom: 1em;
-    }
-    p {
-      line-height: 1.6;
-      font-size: 1em;
-    }
-    .tiny {
-      font-size: 0.75em;
-      color: gray;
-      margin-top: 4em;
-    }
-    .enter-button {
-      margin-top: 3em;
-      padding: 1em 2em;
-      font-size: 1em;
-      border: 2px solid #00ffcc;
-      background: none;
-      color: #00ffcc;
-      cursor: pointer;
-    }
-    .enter-button:hover {
-      background-color: #003333;
-    }
-  </style>
+<meta charset="UTF-8">
+<title>BOZOSOFT DEBUGGER.EXE</title>
+<style>
+  * {
+    box-sizing: border-box;
+    user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100vw;
+    height: 100vh;
+    background: transparent !important; /* Lets your fundOS desktop show through! */
+    font-family: "Courier New", Courier, monospace;
+    overflow: hidden;
+  }
+
+  body.swatter-active {
+    cursor: crosshair;
+  }
+
+  .win95-box {
+    position: fixed;
+    top: 20px;
+    right: 20px; /* Positioned on the right so left icons stay clear */
+    width: 310px;
+    background: #c0c0c0;
+    border-top: 2px solid #ffffff;
+    border-left: 2px solid #ffffff;
+    border-right: 2px solid #404040;
+    border-bottom: 2px solid #404040;
+    box-shadow: 2px 2px 0px #000000;
+    z-index: 9999;
+    padding: 3px;
+  }
+
+  .title-bar {
+    background: linear-gradient(90deg, #800000, #ff0000);
+    color: #ffffff;
+    font-weight: bold;
+    padding: 4px 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+  }
+
+  .window-body {
+    padding: 12px;
+    text-align: center;
+    color: #000000;
+  }
+
+  .status-display {
+    background: #000000;
+    color: #00ff00;
+    font-size: 18px;
+    font-weight: bold;
+    padding: 8px;
+    margin: 8px 0;
+    border: 2px inset #808080;
+  }
+
+  .btn-95 {
+    background: #c0c0c0;
+    border-top: 2px solid #ffffff;
+    border-left: 2px solid #ffffff;
+    border-right: 2px solid #404040;
+    border-bottom: 2px solid #404040;
+    padding: 6px 14px;
+    font-family: inherit;
+    font-weight: bold;
+    font-size: 12px;
+    cursor: pointer;
+    margin: 4px;
+  }
+
+  .btn-95:active {
+    border-top: 2px solid #404040;
+    border-left: 2px solid #404040;
+    border-right: 2px solid #ffffff;
+    border-bottom: 2px solid #ffffff;
+  }
+
+  /* Invisible drop zone aligned over your real Recycle Bin icon */
+  #recycle-dropzone {
+    position: fixed;
+    bottom: 45px;
+    left: 10px;
+    width: 110px;
+    height: 110px;
+    border: 2px dashed transparent;
+    z-index: 500;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #ffff00;
+    font-weight: bold;
+    font-size: 11px;
+    text-shadow: 1px 1px #000;
+  }
+
+  #recycle-dropzone.active-cleanup {
+    border-color: rgba(255, 255, 0, 0.6);
+  }
+
+  #recycle-dropzone.drag-over {
+    background: rgba(255, 0, 255, 0.35);
+    border: 2px dashed #ffffff;
+  }
+
+  .roach {
+    position: fixed;
+    width: 44px;
+    height: 44px;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    background: #3b1e08;
+    border: 2px solid #000000;
+    border-radius: 50%;
+    color: #ff0000;
+    font-weight: bold;
+  }
+
+  .roach.dead {
+    background: #ff00ff;
+    border-color: #00ff00;
+    color: #ffff00;
+    cursor: grab;
+    z-index: 900;
+  }
+</style>
 </head>
 <body>
-  <h1>BLACK SITE NODE: 66-B</h1>
-  <p>
-    Unauthorized access detected.<br />
-    This interface contains archived data, restricted media, and redacted logs.<br />
-    By proceeding, you acknowledge that what follows may be disturbing, graphic, or entirely fictional.<br />
-    All entries are for educational, entertainment, or investigatory purposes only.
-  </p>
-  <p>
-    Viewer discretion is advised.<br />
-    Governmental involvement is neither confirmed nor denied.<br />
-    This site may simulate classified environments and is not suitable for all audiences.
-  </p>
 
-  <a href="boot.html">
-    <button class="enter-button" type="submit">I UNDERSTAND THE RISKS — ENTER</button>
-  </a>
+  <div class="win95-box">
+    <div class="title-bar">
+      <span>DEBUGGER.EXE - NODE 66-B</span>
+      <button class="btn-95" style="padding: 0 5px; margin:0;" onclick="giveUp()">X</button>
+    </div>
+    <div class="window-body">
+      <div id="instruction-text" style="font-size: 12px; margin-bottom: 6px;">
+        INFESTATION DETECTED IN MEMORY.
+      </div>
+      <div class="status-display" id="timer-display">READY</div>
+      <div id="bug-counter" style="font-size: 12px; margin-bottom: 8px;">
+        BUGS REMAINING: 0
+      </div>
+      <div>
+        <button class="btn-95" id="start-btn" onclick="startCountdown()">RUN DEBUGGER</button>
+        <button class="btn-95" id="retry-btn" onclick="startCountdown()" style="display:none;">RETRY</button>
+        <button class="btn-95" onclick="giveUp()">GIVE UP</button>
+      </div>
+    </div>
+  </div>
 
-  <p class="tiny">
-    © MMXXV ClownOps Research Division. All rights reserved. <br />
-    Use of this system is monitored and recorded. Continued access constitutes acceptance of all terms, conditions, and hypothetical metaphysical risks.
-  </p>
+  <!-- Drop target for cleanup phase -->
+  <div id="recycle-dropzone"></div>
+
+<script>
+  const TOTAL_ROACHES = 10;
+  const BATTLE_SECONDS = 15;
+
+  let audioCtx = null;
+  let pulseTimeout = null;
+  let pulseStep = 0;
+  const BASS_NOTES = [110.00, 98.00, 92.50, 82.41];
+
+  function initAudio() {
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    } catch (e) {}
+  }
+
+  function playTone(freq, duration, type = "square", volume = 0.15) {
+    if (!audioCtx) return;
+    try {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(volume, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + duration);
+    } catch (e) {}
+  }
+
+  function startPulseGenerator() {
+    pulseStep = 0;
+    function tick() {
+      if (gameState !== "BATTLE") return;
+      playTone(BASS_NOTES[pulseStep % BASS_NOTES.length], 0.09, "square", 0.12);
+      pulseStep++;
+      const ratio = Math.max(0.1, timeLeft / BATTLE_SECONDS);
+      const nextDelay = Math.max(110, Math.floor(ratio * 650));
+      pulseTimeout = setTimeout(tick, nextDelay);
+    }
+    tick();
+  }
+
+  function stopPulseGenerator() {
+    clearTimeout(pulseTimeout);
+  }
+
+  function playRoachScream() {
+    if (!audioCtx) return;
+    try {
+      const now = audioCtx.currentTime;
+      playTone(140, 0.06, "sawtooth", 0.25);
+
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "sawtooth";
+      const startPitch = 900 + Math.random() * 500;
+      osc.frequency.setValueAtTime(startPitch, now);
+      osc.frequency.exponentialRampToValueAtTime(startPitch * 1.35, now + 0.08);
+      osc.frequency.exponentialRampToValueAtTime(320, now + 0.28);
+
+      gain.gain.setValueAtTime(0.18, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.29);
+    } catch (e) {}
+  }
+
+  let gameState = "IDLE";
+  let timeLeft = BATTLE_SECONDS;
+  let timerInterval = null;
+  let moveInterval = null;
+  let roaches = [];
+
+  const timerDisplay = document.getElementById("timer-display");
+  const bugCounter = document.getElementById("bug-counter");
+  const instructionText = document.getElementById("instruction-text");
+  const startBtn = document.getElementById("start-btn");
+  const retryBtn = document.getElementById("retry-btn");
+  const dropzone = document.getElementById("recycle-dropzone");
+
+  function clearAllRoaches() {
+    roaches.forEach(r => r.el.remove());
+    roaches = [];
+    clearInterval(moveInterval);
+    clearInterval(timerInterval);
+    stopPulseGenerator();
+    dropzone.classList.remove("active-cleanup");
+    dropzone.textContent = "";
+  }
+
+  function startCountdown() {
+    initAudio();
+    clearAllRoaches();
+
+    gameState = "COUNTDOWN";
+    startBtn.style.display = "none";
+    retryBtn.style.display = "none";
+    document.body.classList.remove("swatter-active");
+
+    spawnRoaches(TOTAL_ROACHES);
+    startRoachMovement();
+
+    let count = 3;
+    timerDisplay.style.color = "#ffff00";
+    timerDisplay.textContent = "GET READY: " + count + "...";
+    instructionText.textContent = "BUGS ENTERING SYSTEM...";
+    playTone(440, 0.1, "square", 0.15);
+
+    const cdInterval = setInterval(() => {
+      if (gameState !== "COUNTDOWN") {
+        clearInterval(cdInterval);
+        return;
+      }
+      count--;
+      if (count > 0) {
+        timerDisplay.textContent = "GET READY: " + count + "...";
+        playTone(440, 0.1, "square", 0.15);
+      } else {
+        clearInterval(cdInterval);
+        playTone(880, 0.2, "square", 0.2);
+        startBattle();
+      }
+    }, 850);
+  }
+
+  function startBattle() {
+    gameState = "BATTLE";
+    timeLeft = BATTLE_SECONDS;
+    document.body.classList.add("swatter-active");
+
+    timerDisplay.style.color = "#ff3333";
+    instructionText.textContent = "CLICK ALL BUGS BEFORE OVERFLOW!";
+    updateHUD();
+    startPulseGenerator();
+
+    timerInterval = setInterval(() => {
+      timeLeft -= 0.1;
+      if (timeLeft <= 0) {
+        timeLeft = 0;
+        failBattle();
+      }
+      updateHUD();
+    }, 100);
+  }
+
+  function spawnRoaches(amount) {
+    for (let i = 0; i < amount; i++) {
+      const el = document.createElement("div");
+      el.className = "roach";
+      el.textContent = "BUG";
+
+      const x = Math.random() * (window.innerWidth - 80) + 20;
+      const y = Math.random() * (window.innerHeight - 100) + 40;
+      el.style.left = x + "px";
+      el.style.top = y + "px";
+
+      const roachObj = {
+        id: i,
+        el: el,
+        x: x,
+        y: y,
+        vx: (Math.random() - 0.5) * 14,
+        vy: (Math.random() - 0.5) * 14,
+        alive: true
+      };
+
+      el.addEventListener("mousedown", (e) => {
+        if (gameState === "BATTLE" && roachObj.alive) {
+          e.stopPropagation();
+          smashRoach(roachObj);
+        }
+      });
+
+      document.body.appendChild(el);
+      roaches.push(roachObj);
+    }
+    updateHUD();
+  }
+
+  function startRoachMovement() {
+    moveInterval = setInterval(() => {
+      roaches.forEach(r => {
+        if (!r.alive) return;
+        if (Math.random() < 0.2) {
+          r.vx = (Math.random() - 0.5) * 18;
+          r.vy = (Math.random() - 0.5) * 18;
+        }
+        r.x += r.vx;
+        r.y += r.vy;
+        if (r.x < 10 || r.x > window.innerWidth - 60) r.vx *= -1;
+        if (r.y < 10 || r.y > window.innerHeight - 60) r.vy *= -1;
+
+        const angle = Math.atan2(r.vy, r.vx) * (180 / Math.PI) + 90;
+        r.el.style.left = r.x + "px";
+        r.el.style.top = r.y + "px";
+        r.el.style.transform = "rotate(" + angle + "deg)";
+      });
+    }, 50);
+  }
+
+  function smashRoach(roachObj) {
+    roachObj.alive = false;
+    roachObj.el.classList.add("dead");
+    roachObj.el.textContent = "GOO";
+
+playRoachScream();
+updateHUD();
+const aliveCount = roaches.filter(r => r.alive).length;
+if (aliveCount === 0) {
+enterCleanupPhase();
+}
+}
+function enterCleanupPhase() {
+gameState = "CLEANUP";
+clearInterval(timerInterval);
+clearInterval(moveInterval);
+stopPulseGenerator();
+document.body.classList.remove("swatter-active");
+playTone(523.25, 0.1, "square", 0.15);
+setTimeout(() => playTone(659.25, 0.1, "square", 0.15), 110);
+setTimeout(() => playTone(783.99, 0.25, "square", 0.15), 220);
+timerDisplay.style.color = "#00ff00";
+timerDisplay.textContent = "THREAT NEUTRALIZED";
+instructionText.textContent = "DRAG GOO TO RECYCLE BIN!";
+dropzone.classList.add("active-cleanup");
+dropzone.textContent = "DROP HERE";
+updateHUD();
+roaches.forEach(r => {
+r.el.setAttribute("draggable", "true");
+r.el.addEventListener("dragstart", (e) => {
+e.dataTransfer.setData("text/plain", r.id);
+});
+});
+}
+function failBattle() {
+gameState = "FAILED";
+clearInterval(timerInterval);
+clearInterval(moveInterval);
+stopPulseGenerator();
+document.body.classList.remove("swatter-active");
+playTone(110, 0.5, "sawtooth", 0.25);
+timerDisplay.style.color = "#ff0000";
+timerDisplay.textContent = "SYSTEM OVERFLOW!";
+instructionText.textContent = "THE CLOWNS STILL INFEST THIS FILE.";
+retryBtn.style.display = "inline-block";
+}
+function completeDebugger() {
+gameState = "DONE";
+dropzone.classList.remove("active-cleanup");
+dropzone.textContent = "";
+timerDisplay.style.color = "#00ffff";
+timerDisplay.textContent = "FILE DEBUGGED!";
+instructionText.textContent = "MEMORY CLEAN. CLICK X TO CLOSE.";
+localStorage.setItem("fundos_debugger_complete", "true");
+notifyDesktop();
+}
+function giveUp() {
+clearAllRoaches();
+document.body.classList.remove("swatter-active");
+if (window.parent && window.parent.closeDebugger) {
+window.parent.closeDebugger();
+} else {
+window.location.href = "../../desktop.html";
+}
+}
+function updateHUD() {
+if (gameState === "BATTLE") {
+timerDisplay.textContent = "TIME: " + timeLeft.toFixed(1) + "s";
+const aliveCount = roaches.filter(r => r.alive).length;
+bugCounter.textContent = "LIVE BUGS: " + aliveCount;
+} else if (gameState === "CLEANUP") {
+bugCounter.textContent = "GOO TO CLEAN: " + roaches.length;
+}
+}
+dropzone.addEventListener("dragover", (e) => {
+e.preventDefault();
+if (gameState === "CLEANUP") dropzone.classList.add("drag-over");
+});
+dropzone.addEventListener("dragleave", () => {
+dropzone.classList.remove("drag-over");
+});
+dropzone.addEventListener("drop", (e) => {
+e.preventDefault();
+dropzone.classList.remove("drag-over");
+if (gameState !== "CLEANUP") return;
+const roachId = parseInt(e.dataTransfer.getData("text/plain"), 10);
+const index = roaches.findIndex(r => r.id === roachId);
+if (index !== -1) {
+roaches[index].el.remove();
+roaches.splice(index, 1);
+playTone(220, 0.07, "triangle", 0.2);
+updateHUD();
+if (roaches.length === 0) completeDebugger();
+}
+});
+
+// Line the drop zone up with the real Recycle Bin icon on the desktop.
+// Only works when the debugger is running inside the desktop; otherwise it
+// quietly keeps the default bottom-left spot from the CSS.
+function alignDropzone() {
+  try {
+    if (window.parent === window) return;
+    const img = window.parent.document.querySelector('img[alt="Recycle Bin"]');
+    if (!img) return;
+    const r = img.closest(".icon").getBoundingClientRect();
+    dropzone.style.left = (r.left - 15) + "px";
+    dropzone.style.top = (r.top - 10) + "px";
+    dropzone.style.bottom = "auto";
+    dropzone.style.width = (r.width + 30) + "px";
+    dropzone.style.height = (r.height + 20) + "px";
+  } catch (e) {}
+}
+alignDropzone();
+window.addEventListener("resize", alignDropzone);
+
+// Tell the desktop the job is done (the desktop can react to this later).
+function notifyDesktop() {
+  try {
+    if (window.parent !== window && window.parent.onDebuggerComplete) {
+      window.parent.onDebuggerComplete();
+    }
+  } catch (e) {}
+}
+
+</script>
 </body>
 </html>

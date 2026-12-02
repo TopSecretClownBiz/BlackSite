@@ -89,6 +89,7 @@
 
 <script>
   function openDebugger() {
+    document.getElementById("start-menu").classList.remove("open");
     const overlay = document.getElementById("debugger-overlay");
     overlay.src = "programs/debugger/index.html";
     overlay.style.display = "block";
