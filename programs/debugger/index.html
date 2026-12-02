@@ -19,8 +19,33 @@
     overflow: hidden;
   }
 
-  body.swatter-active {
-    cursor: crosshair;
+  /* Hide the normal cursor during the fight; the flyswatter replaces it */
+  body.swatter-active, body.swatter-active * {
+    cursor: none !important;
+  }
+
+  #swatter {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 56px;
+    height: 100px;
+    pointer-events: none;
+    z-index: 10000;
+    display: none;
+  }
+  body.swatter-active #swatter { display: block; }
+  .swat-inner {
+    width: 100%;
+    height: 100%;
+    transform-origin: 28px 26px;   /* the center of the mesh = where you hit */
+    transform: rotate(-20deg);
+  }
+  .swat-inner.swat { animation: swat 0.14s ease-out; }
+  @keyframes swat {
+    0%   { transform: rotate(-20deg) scale(1); }
+    40%  { transform: rotate(-6deg) scale(0.7); }
+    100% { transform: rotate(-20deg) scale(1); }
   }
 
   .win95-box {
@@ -115,26 +140,39 @@
 
   .roach {
     position: fixed;
-    width: 44px;
-    height: 44px;
+    width: 42px;
+    height: 58px;
     z-index: 1000;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 12px;
-    background: #3b1e08;
-    border: 2px solid #000000;
-    border-radius: 50%;
-    color: #ff0000;
-    font-weight: bold;
+  }
+
+  .roach svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  /* Scuttling legs: two groups swing in opposite directions (tripod gait) */
+  .legA, .legB {
+    animation: scuttle 0.11s linear infinite alternate;
+  }
+  .legB { animation-direction: alternate-reverse; }
+  @keyframes scuttle {
+    from { transform: rotate(-16deg); }
+    to   { transform: rotate(16deg); }
   }
 
   .roach.dead {
-    background: #ff00ff;
-    border-color: #00ff00;
-    color: #ffff00;
     cursor: grab;
     z-index: 900;
+  }
+  .roach.dead svg {
+    animation: splat 0.18s ease-out;
+  }
+  @keyframes splat {
+    0%   { transform: scale(1.7, 0.6); }
+    100% { transform: scale(1, 1); }
   }
 </style>
 </head>
@@ -164,18 +202,57 @@
   <!-- Drop target for cleanup phase -->
   <div id="recycle-dropzone"></div>
 
+  <!-- The flyswatter (follows the mouse during the fight) -->
+  <div id="swatter"><div class="swat-inner">
+    <svg viewBox="0 0 56 100" xmlns="http://www.w3.org/2000/svg">
+      <rect x="25" y="60" width="6" height="34" rx="3" fill="#f2c230" stroke="#6a4a00" stroke-width="1"/>
+      <circle cx="28" cy="89" r="2.2" fill="#6a4a00" opacity=".6"/>
+      <path d="M23 48 L33 48 L31 62 L25 62 Z" fill="#d62828" stroke="#5a0d0d" stroke-width="1.2"/>
+      <rect x="6" y="2" width="44" height="48" rx="13" fill="#d62828" stroke="#5a0d0d" stroke-width="2"/>
+      <rect x="11" y="7" width="34" height="38" rx="9" fill="#f4eaea" fill-opacity=".55" stroke="#5a0d0d" stroke-width=".8"/>
+      <path d="M11 15 H45 M11 22 H45 M11 29 H45 M11 36 H45 M19 7 V45 M28 7 V45 M37 7 V45" stroke="#4a1a1a" stroke-width=".8" opacity=".6"/>
+      <path d="M9 14 Q9 6 17 5" fill="none" stroke="#ff9a9a" stroke-width="1.4" stroke-linecap="round" opacity=".8"/>
+    </svg>
+  </div></div>
+
 <script>
   const TOTAL_ROACHES = 10;
-  const BATTLE_SECONDS = 15;
+  const BATTLE_SECONDS = 30;
 
   let audioCtx = null;
+  let master = null;     // everything plays through here (with a limiter on the end)
+  let drive = null;      // distortion bus: kick + bass go through this for the gabber crunch
+  let noiseBuf = null;
   let pulseTimeout = null;
   let pulseStep = 0;
-  const BASS_NOTES = [110.00, 98.00, 92.50, 82.41];
 
   function initAudio() {
     try {
-      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        const comp = audioCtx.createDynamicsCompressor();
+        comp.threshold.value = -14;
+        comp.ratio.value = 8;
+        master = audioCtx.createGain();
+        master.gain.value = 0.9;
+        master.connect(comp);
+        comp.connect(audioCtx.destination);
+
+        drive = audioCtx.createWaveShaper();
+        const n = 512, curve = new Float32Array(n);
+        for (let i = 0; i < n; i++) { const x = i * 2 / n - 1; curve[i] = Math.tanh(x * 9); }
+        drive.curve = curve;
+        drive.oversample = "2x";
+        const driveOut = audioCtx.createGain();
+        driveOut.gain.value = 0.55;
+        drive.connect(driveOut);
+        driveOut.connect(master);
+
+        noiseBuf = audioCtx.createBuffer(1, Math.floor(audioCtx.sampleRate * 0.3), audioCtx.sampleRate);
+        const d = noiseBuf.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      }
       if (audioCtx.state === 'suspended') audioCtx.resume();
     } catch (e) {}
   }
@@ -190,21 +267,110 @@
       gain.gain.setValueAtTime(volume, audioCtx.currentTime);
       gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
       osc.connect(gain);
-      gain.connect(audioCtx.destination);
+      gain.connect(master);
       osc.start();
       osc.stop(audioCtx.currentTime + duration);
     } catch (e) {}
   }
 
+  // ---------- DRUM / SYNTH VOICES ----------
+  function noiseHit(dur, filterType, freq, vol) {
+    const t = audioCtx.currentTime;
+    const src = audioCtx.createBufferSource();
+    src.buffer = noiseBuf;
+    const f = audioCtx.createBiquadFilter();
+    f.type = filterType;
+    f.frequency.value = freq;
+    const g = audioCtx.createGain();
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    src.connect(f); f.connect(g); g.connect(master);
+    src.start(t);
+    src.stop(t + dur + 0.02);
+  }
+
+  function kick(len) {              // pitch-dropping sine, slammed into the distortion
+    const t = audioCtx.currentTime;
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.type = "sine";
+    o.frequency.setValueAtTime(260, t);
+    o.frequency.exponentialRampToValueAtTime(42, t + 0.11);
+    g.gain.setValueAtTime(1.0, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + len);
+    o.connect(g); g.connect(drive);
+    o.start(t);
+    o.stop(t + len + 0.02);
+  }
+
+  function bassNote(freq, len) {    // offbeat distorted saw rumble
+    const t = audioCtx.currentTime;
+    const o = audioCtx.createOscillator();
+    const f = audioCtx.createBiquadFilter();
+    const g = audioCtx.createGain();
+    o.type = "sawtooth";
+    o.frequency.setValueAtTime(freq, t);
+    f.type = "lowpass";
+    f.frequency.value = 520;
+    g.gain.setValueAtTime(0.45, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + len);
+    o.connect(f); f.connect(g); g.connect(drive);
+    o.start(t);
+    o.stop(t + len + 0.02);
+  }
+
+  function leadNote(freq, len) {    // squelchy acid lead
+    const t = audioCtx.currentTime;
+    const o = audioCtx.createOscillator();
+    const f = audioCtx.createBiquadFilter();
+    const g = audioCtx.createGain();
+    o.type = "sawtooth";
+    o.frequency.setValueAtTime(freq, t);
+    f.type = "lowpass";
+    f.Q.value = 12;
+    f.frequency.setValueAtTime(2800, t);
+    f.frequency.exponentialRampToValueAtTime(350, t + len);
+    g.gain.setValueAtTime(0.045, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + len);
+    o.connect(f); f.connect(g); g.connect(master);
+    o.start(t);
+    o.stop(t + len + 0.02);
+  }
+
+  // ---------- THE MUSIC: hardcore in 7/8, speeding up as time runs out ----------
+  // One bar = 7 eighth-notes, grouped 2+2+3:
+  //   step: 0    1     2    3     4    5     6
+  //         KICK bass  KICK bass  KICK bass  SNARE
+  const BASS_BARS = [
+    [82.41, 82.41, 82.41],
+    [82.41, 87.31, 82.41],
+    [82.41, 82.41, 98.00],
+    [87.31, 82.41, 73.42]
+  ];
+  const LEAD = [329.63, 392.00, 349.23, 329.63, 493.88, 392.00, 349.23,
+                329.63, 659.25, 493.88, 392.00, 349.23, 392.00, 329.63];
+
   function startPulseGenerator() {
     pulseStep = 0;
     function tick() {
-      if (gameState !== "BATTLE") return;
-      playTone(BASS_NOTES[pulseStep % BASS_NOTES.length], 0.09, "square", 0.12);
+      if (gameState !== "BATTLE" || !audioCtx) return;
+      const ratio = Math.max(0, Math.min(1, timeLeft / BATTLE_SECONDS));
+      const stepMs = 80 + ratio * 90;          // 170ms per step at the start -> 80ms at the end
+      const len = stepMs / 1000;
+      const s = pulseStep % 7;
+      const bar = Math.floor(pulseStep / 7);
+      try {
+        if (s === 0 || s === 2 || s === 4) kick(Math.min(0.2, len * 2));
+        if (s === 6) { noiseHit(0.13, "highpass", 1400, 0.22); playTone(190, 0.08, "triangle", 0.12); }
+        if (s === 1 || s === 3 || s === 5) {
+          bassNote(BASS_BARS[bar % 4][(s - 1) / 2], len * 1.6);
+          noiseHit(s === 5 ? 0.08 : 0.03, "highpass", 7500, s === 5 ? 0.09 : 0.07);
+        }
+        if (ratio < 0.7) leadNote(LEAD[pulseStep % 14], len * 0.9);   // acid lead kicks in at 70% time left
+        if (ratio < 0.3) setTimeout(() => { try { noiseHit(0.02, "highpass", 9000, 0.05); } catch (e) {} }, stepMs / 2);  // frantic hats at the end
+      } catch (e) {}
       pulseStep++;
-      const ratio = Math.max(0.1, timeLeft / BATTLE_SECONDS);
-      const nextDelay = Math.max(110, Math.floor(ratio * 650));
-      pulseTimeout = setTimeout(tick, nextDelay);
+      pulseTimeout = setTimeout(tick, stepMs);
     }
     tick();
   }
@@ -213,26 +379,47 @@
     clearTimeout(pulseTimeout);
   }
 
-  function playRoachScream() {
+  // ---------- SOUND EFFECTS ----------
+  function playSwat() {             // the WHAP of a swing, hit or miss
     if (!audioCtx) return;
     try {
-      const now = audioCtx.currentTime;
-      playTone(140, 0.06, "sawtooth", 0.25);
+      noiseHit(0.06, "bandpass", 1800, 0.25);
+      playTone(120, 0.05, "square", 0.1);
+    } catch (e) {}
+  }
 
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = "sawtooth";
-      const startPitch = 900 + Math.random() * 500;
-      osc.frequency.setValueAtTime(startPitch, now);
-      osc.frequency.exponentialRampToValueAtTime(startPitch * 1.35, now + 0.08);
-      osc.frequency.exponentialRampToValueAtTime(320, now + 0.28);
-
-      gain.gain.setValueAtTime(0.18, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start(now);
-      osc.stop(now + 0.29);
+  function playRoachScream(kind) {  // tiny high-pitched cartoon "EEEEK!"
+    if (!audioCtx) return;
+    try {
+      const t = audioCtx.currentTime;
+      const base = (kind === "dark" ? 1750 : 1350) + Math.random() * 350;
+      const dur = 0.38 + Math.random() * 0.12;
+      const out = audioCtx.createGain();
+      out.gain.setValueAtTime(0.0001, t);
+      out.gain.exponentialRampToValueAtTime(0.32, t + 0.02);
+      out.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      out.connect(master);
+      [1, 1.012].forEach(mult => {   // two slightly detuned saws = nasty little voice
+        const o = audioCtx.createOscillator();
+        o.type = "sawtooth";
+        o.frequency.setValueAtTime(base * mult * 0.8, t);
+        o.frequency.exponentialRampToValueAtTime(base * mult * 1.5, t + 0.07);   // the "EE-" jump up
+        o.frequency.exponentialRampToValueAtTime(base * mult * 0.7, t + dur);    // "-EEK" trailing off
+        const lfo = audioCtx.createOscillator();                                  // wobble
+        lfo.frequency.value = 38 + Math.random() * 10;
+        const lfoG = audioCtx.createGain();
+        lfoG.gain.value = 55;
+        lfo.connect(lfoG); lfoG.connect(o.frequency);
+        const f = audioCtx.createBiquadFilter();                                  // vowel-ish squeal
+        f.type = "bandpass";
+        f.Q.value = 3;
+        f.frequency.setValueAtTime(2600, t);
+        f.frequency.exponentialRampToValueAtTime(1500, t + dur);
+        o.connect(f); f.connect(out);
+        o.start(t); lfo.start(t);
+        o.stop(t + dur + 0.02); lfo.stop(t + dur + 0.02);
+      });
+      noiseHit(0.09, "lowpass", 900, 0.3);   // wet squish underneath
     } catch (e) {}
   }
 
@@ -248,6 +435,29 @@
   const startBtn = document.getElementById("start-btn");
   const retryBtn = document.getElementById("retry-btn");
   const dropzone = document.getElementById("recycle-dropzone");
+
+  // ---------- FLYSWATTER ----------
+  const swatter = document.getElementById("swatter");
+  const swatInner = swatter.firstElementChild;
+  let mouseX = window.innerWidth / 2, mouseY = window.innerHeight / 2;
+
+  function placeSwatter() {
+    swatter.style.transform = "translate(" + (mouseX - 28) + "px," + (mouseY - 26) + "px)";
+  }
+  document.addEventListener("mousemove", (e) => {
+    mouseX = e.clientX;
+    mouseY = e.clientY;
+    placeSwatter();
+  });
+  // every click during the fight is a swing (hit or miss)
+  document.addEventListener("mousedown", () => {
+    if (gameState !== "BATTLE") return;
+    swatInner.classList.remove("swat");
+    void swatInner.offsetWidth;          // restart the animation
+    swatInner.classList.add("swat");
+    playSwat();
+  }, true);
+  placeSwatter();
 
   function clearAllRoaches() {
     roaches.forEach(r => r.el.remove());
@@ -314,11 +524,72 @@
     }, 100);
   }
 
+  // ---------- ROACH SPRITES (drawn in code, no image files) ----------
+  // Both face UP; the game rotates them toward where they're running.
+  const LEG_SPOTS = [
+    // [attachX, attachY, kneeX, kneeY, footX, footY, group]  (left side)
+    [13, 21,  5, 16,  2, 20, "A"],
+    [12, 30,  3, 28,  0, 34, "B"],
+    [13, 40,  5, 44,  3, 53, "A"]
+  ];
+
+  function legsSVG(color, width) {
+    let out = "";
+    LEG_SPOTS.forEach(l => {
+      const [ax, ay, kx, ky, fx, fy, g] = l;
+      const other = g === "A" ? "B" : "A";
+      out += '<path class="leg' + g + '" style="transform-origin:' + ax + 'px ' + ay + 'px" d="M' + ax + ' ' + ay + ' L' + kx + ' ' + ky + ' L' + fx + ' ' + fy + '"/>';
+      // right side mirrors the left, with the opposite gait group
+      out += '<path class="leg' + other + '" style="transform-origin:' + (40 - ax) + 'px ' + ay + 'px" d="M' + (40 - ax) + ' ' + ay + ' L' + (40 - kx) + ' ' + ky + ' L' + (40 - fx) + ' ' + fy + '"/>';
+    });
+    return '<g fill="none" stroke="' + color + '" stroke-width="' + width + '" stroke-linecap="round" stroke-linejoin="round">' + out + '</g>';
+  }
+
+  function roachSVG(kind) {
+    if (kind === "brown") {
+      return '<svg viewBox="0 0 40 56" xmlns="http://www.w3.org/2000/svg">' +
+        '<defs><linearGradient id="gBrown" x1="0" x2="1"><stop offset="0" stop-color="#3a1c0a"/><stop offset=".45" stop-color="#a45a2a"/><stop offset=".62" stop-color="#e9b283"/><stop offset="1" stop-color="#6e3818"/></linearGradient></defs>' +
+        legsSVG("#4a2410", 1.7) +
+        '<path d="M17 12 C12 4 8 9 6 1 M23 12 C28 4 32 9 34 1" fill="none" stroke="#b98a5e" stroke-width="0.9" stroke-linecap="round"/>' +
+        '<ellipse cx="20" cy="34" rx="9.5" ry="16" fill="url(#gBrown)" stroke="#2a1206" stroke-width="0.8"/>' +
+        '<path d="M20 22 L20 49" stroke="#3a1c0a" stroke-width="0.8" opacity=".55"/>' +
+        '<path d="M14 40 L16 46 M26 40 L24 46" stroke="#f3c9a0" stroke-width="0.7" opacity=".5"/>' +
+        '<path d="M13 21 Q20 9 27 21 Z" fill="#8a4a22" stroke="#2a1206" stroke-width="0.8"/>' +
+        '<circle cx="20" cy="11.5" r="3" fill="#5a2e12" stroke="#2a1206" stroke-width="0.6"/>' +
+        '<path d="M17 49 L16 55 M23 49 L24 55" stroke="#4a2410" stroke-width="1.1" stroke-linecap="round"/>' +
+        '</svg>';
+    }
+    // "dark": mahogany shell, orange head shield, whip antennae
+    return '<svg viewBox="0 0 40 56" xmlns="http://www.w3.org/2000/svg">' +
+      '<defs><linearGradient id="gDark" x1="0" x2="1"><stop offset="0" stop-color="#7a210d"/><stop offset=".35" stop-color="#1c0503"/><stop offset=".75" stop-color="#2a0905"/><stop offset="1" stop-color="#8a2a12"/></linearGradient></defs>' +
+      legsSVG("#e8782c", 1.5) +
+      '<path d="M18 12 C14 0 6 -8 -2 -14 M22 12 C26 0 34 -8 42 -14" fill="none" stroke="#9a6e62" stroke-width="0.8" stroke-linecap="round"/>' +
+      '<ellipse cx="20" cy="35" rx="8.8" ry="16" fill="url(#gDark)" stroke="#140302" stroke-width="0.8"/>' +
+      '<path d="M15.5 26 Q14.5 36 16.5 46" fill="none" stroke="#d8b8ae" stroke-width="0.9" opacity=".45" stroke-linecap="round"/>' +
+      '<path d="M20 24 L20 50" stroke="#000" stroke-width="0.7" opacity=".6"/>' +
+      '<ellipse cx="20" cy="18.5" rx="7.8" ry="6.6" fill="#e0561c" stroke="#7a2208" stroke-width="0.9"/>' +
+      '<path d="M15 18 Q20 13 25 18" fill="none" stroke="#ffb070" stroke-width="0.8" opacity=".8"/>' +
+      '<circle cx="20" cy="11.5" r="3" fill="#9a3510" stroke="#3a1004" stroke-width="0.6"/>' +
+      '</svg>';
+  }
+
+  function splatSVG(kind) {
+    const leg = kind === "brown" ? "#4a2410" : "#e8782c";
+    return '<svg viewBox="0 0 40 56" xmlns="http://www.w3.org/2000/svg">' +
+      '<path d="M20 12 C28 11 33 17 31 24 C38 28 36 37 30 39 C33 46 27 52 21 49 C15 54 7 49 10 42 C3 40 3 31 10 28 C6 21 13 12 20 12 Z" fill="#b5c21c" stroke="#6f7a0c" stroke-width="1.2"/>' +
+      '<path d="M16 22 Q20 18 25 22" fill="none" stroke="#e6f06a" stroke-width="1.4" opacity=".8" stroke-linecap="round"/>' +
+      '<circle cx="35" cy="14" r="2" fill="#b5c21c"/><circle cx="5" cy="50" r="1.6" fill="#b5c21c"/><circle cx="36" cy="49" r="1.3" fill="#b5c21c"/>' +
+      '<g fill="none" stroke="' + leg + '" stroke-width="1.4" stroke-linecap="round">' +
+      '<path d="M9 30 L2 27 L1 32"/><path d="M31 37 L38 40 L37 45"/><path d="M14 13 L9 8"/><path d="M28 46 L33 53"/>' +
+      '</g></svg>';
+  }
+
   function spawnRoaches(amount) {
     for (let i = 0; i < amount; i++) {
       const el = document.createElement("div");
       el.className = "roach";
-      el.textContent = "BUG";
+      const kind = i % 2 === 0 ? "brown" : "dark";
+      el.innerHTML = roachSVG(kind);
 
       const x = Math.random() * (window.innerWidth - 80) + 20;
       const y = Math.random() * (window.innerHeight - 100) + 40;
@@ -328,6 +599,7 @@
       const roachObj = {
         id: i,
         el: el,
+        kind: kind,
         x: x,
         y: y,
         vx: (Math.random() - 0.5) * 14,
@@ -361,7 +633,10 @@
         if (r.x < 10 || r.x > window.innerWidth - 60) r.vx *= -1;
         if (r.y < 10 || r.y > window.innerHeight - 60) r.vy *= -1;
 
-        const angle = Math.atan2(r.vy, r.vx) * (180 / Math.PI) + 90;
+        const target = Math.atan2(r.vy, r.vx) * (180 / Math.PI) + 90;
+        if (r.angle === undefined) r.angle = target;
+        r.angle += (((target - r.angle + 540) % 360) - 180) * 0.4;
+        const angle = r.angle;
         r.el.style.left = r.x + "px";
         r.el.style.top = r.y + "px";
         r.el.style.transform = "rotate(" + angle + "deg)";
@@ -372,9 +647,9 @@
   function smashRoach(roachObj) {
     roachObj.alive = false;
     roachObj.el.classList.add("dead");
-    roachObj.el.textContent = "GOO";
+    roachObj.el.innerHTML = splatSVG(roachObj.kind);
 
-playRoachScream();
+playRoachScream(roachObj.kind);
 updateHUD();
 const aliveCount = roaches.filter(r => r.alive).length;
 if (aliveCount === 0) {
