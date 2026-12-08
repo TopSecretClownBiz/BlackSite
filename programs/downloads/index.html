@@ -44,7 +44,7 @@
 <body>
   <div class="title-bar">
     <span>&#128193; Downloads</span>
-    <span class="wc"><button class="raised" onclick="window.close()" title="Close Tab">X</button></span>
+    <span class="wc"><button class="raised" onclick="closeMe()" title="Close Tab">X</button></span>
   </div>
   <div class="tools">
     <button class="raised" id="bOpen" disabled>Open</button>
@@ -56,6 +56,9 @@
   <div class="statusbar"><div id="count">0 object(s)</div><div class="grow" id="size">0 KB</div></div>
 
 <script>
+// Close this program: inside a fundOS window it asks the desktop to close it; in its own tab it just closes the tab.
+function closeMe() { if (window.parent !== window) parent.postMessage({ fundos: 'close' }, '*'); else window.close(); }
+
 // ============================================================
 // THE DOWNLOADS FOLDER (inside FundOS 89)
 // This is not a real folder. It reads one shared list that the browser remembers.

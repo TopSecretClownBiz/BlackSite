@@ -48,6 +48,10 @@
       <img src="assets/icons/kidnapster.png" alt="Kidnapster" />
       <span>Kidnapster</span>
     </div>
+    <div class="icon" onclick="openWindow('street')">
+      <img src="assets/icons/street.png" alt="Main Street" />
+      <span>Main Street</span>
+    </div>
     <div class="icon" onclick="openWindow('webcam')">
       <img src="assets/icons/webcam.png" alt="Webcam" />
       <span>Webcam</span>
@@ -62,16 +66,17 @@
   <!-- Start Menu -->
   <div id="start-menu">
     <ul>
-      <li><a href="programs/clown-explorer/">Clown Explorer</a></li>
-      <li><a href="programs/chat/">Chat</a></li>
+      <li><a href="#" onclick="openWindow('clown-explorer'); return false;">Clown Explorer</a></li>
+      <li><a href="#" onclick="openWindow('chat'); return false;">Chat</a></li>
       <li><a href="#" onclick="openDebugger(); return false;">Debugger</a></li>
-      <li><a href="programs/downloads/">Downloads</a></li>
-      <li><a href="programs/clown-mail/">Clown Mail</a></li>
-      <li><a href="programs/funamp/">Funamp</a></li>
-      <li><a href="programs/games/">Games</a></li>
-      <li><a href="programs/kidnapster/">Kidnapster</a></li>
-      <li><a href="programs/webcam/">Webcam</a></li>
-      <li><a href="programs/recycle-bin/">Recycle Bin</a></li>
+      <li><a href="#" onclick="openWindow('downloads'); return false;">Downloads</a></li>
+      <li><a href="#" onclick="openWindow('clown-mail'); return false;">Clown Mail</a></li>
+      <li><a href="#" onclick="openWindow('funamp'); return false;">Funamp</a></li>
+      <li><a href="#" onclick="openWindow('games'); return false;">Games</a></li>
+      <li><a href="#" onclick="openWindow('kidnapster'); return false;">Kidnapster</a></li>
+      <li><a href="#" onclick="openWindow('street'); return false;">Main Street</a></li>
+      <li><a href="#" onclick="openWindow('webcam'); return false;">Webcam</a></li>
+      <li><a href="#" onclick="openWindow('recycle-bin'); return false;">Recycle Bin</a></li>
     </ul>
   </div>
 

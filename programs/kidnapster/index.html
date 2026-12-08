@@ -96,7 +96,7 @@
 <body>
   <div class="title-bar">
     <span class="t"><img class="flag" alt="">Kidnapster v1.04 BETA &copy; BigTop Inc.</span>
-    <span class="wc"><button class="raised" onclick="decor()">_</button><button class="raised" onclick="decor()">&#9633;</button><button class="raised" onclick="window.close()" title="Close Tab">X</button></span>
+    <span class="wc"><button class="raised" onclick="decor()">_</button><button class="raised" onclick="decor()">&#9633;</button><button class="raised" onclick="closeMe()" title="Close Tab">X</button></span>
   </div>
   <div class="menu"><span data-m="File">File</span><span data-m="Settings">Settings</span><span data-m="Help">Help</span></div>
 
@@ -152,6 +152,9 @@
   </div>
 
 <script>
+// Close this program: inside a fundOS window it asks the desktop to close it; in its own tab it just closes the tab.
+function closeMe() { if (window.parent !== window) parent.postMessage({ fundos: 'close' }, '*'); else window.close(); }
+
 // ============================================================
 // KIDNAPSTER v1.04 BETA. Fake file sharing for FundOS 89.
 // To add a file: copy a line in FILES.  kb = size, rate = download KB/s, peers = how many have it,

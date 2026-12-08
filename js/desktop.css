@@ -1,0 +1,158 @@
+body {
+  margin: 0;
+  padding: 0;
+  background: black;
+  font-family: monospace;
+  color: lime;
+  overflow: hidden;
+}
+
+#desktop {
+  width: 100vw;
+  height: 100vh;
+  padding: 0 0 50px 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  background: url('../assets/pics/fundos-wallpaper.jpg') no-repeat center center fixed;
+  background-size: cover;
+  image-rendering: pixelated;
+}
+
+.icon-row {
+  display: flex;
+}
+
+.icon {
+  width: 80px;
+  margin: 8px;
+  text-align: center;
+  cursor: pointer;
+  text-shadow: 1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000;
+}
+
+.icon img {
+  width: 48px;
+  height: 48px;
+  display: block;
+  margin: 0 auto 4px auto;
+}
+
+.icon p {
+  margin: 0;
+  font-size: 13px;
+}
+
+#taskbar {
+  position: fixed;
+  bottom: 0;
+  width: 100%;
+  background: lime;
+  padding: 5px;
+  text-align: left;
+  z-index: 999;
+}
+
+#start-button {
+  background: black;
+  color: lime;
+  border: 2px solid lime;
+  padding: 5px 15px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+#start-menu {
+  position: fixed;
+  bottom: 40px;
+  left: 0;
+  width: 200px;
+  background: black;
+  border: 2px solid lime;
+  display: none;
+  z-index: 1000;
+}
+
+#start-menu.open {
+  display: block;
+}
+
+#start-menu ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+#start-menu li {
+  padding: 8px;
+  border-bottom: 1px solid lime;
+}
+
+#start-menu li a {
+  color: lime;
+  text-decoration: none;
+}
+
+/* ---- Windows (programs open in these, docked on the right) ---- */
+.app-frame {
+  position: fixed;
+  border: 2px solid #000;
+  background: #c0c0c0;
+  box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.45);
+  z-index: 100;
+}
+
+.task-btn {
+  background: black;
+  color: lime;
+  border: 2px solid lime;
+  padding: 5px 12px;
+  margin-left: 6px;
+  font-family: monospace;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.task-btn.active {
+  background: #0a3a0a;
+}
+
+/* "Not installed yet" popup */
+#fake-dialog {
+  position: fixed;
+  top: 40%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 320px;
+  background: black;
+  border: 2px solid lime;
+  box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.6);
+  z-index: 5000;
+  text-align: center;
+}
+
+#fake-dialog .fd-title {
+  background: lime;
+  color: black;
+  font-weight: bold;
+  padding: 3px 8px;
+  text-align: left;
+}
+
+#fake-dialog .fd-body {
+  padding: 18px 14px;
+  line-height: 1.5;
+}
+
+#fake-dialog button {
+  background: black;
+  color: lime;
+  border: 2px solid lime;
+  padding: 4px 22px;
+  margin-bottom: 14px;
+  font-family: monospace;
+  font-weight: bold;
+  cursor: pointer;
+}
