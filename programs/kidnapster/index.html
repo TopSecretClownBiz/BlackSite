@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Kidnapster v1.04 BETA</title>
+<style>
+  @font-face { font-family: 'Creepster'; src: url('../../fonts/Creepster-Regular.ttf'); }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    display: flex; flex-direction: column; overflow: hidden; min-width: 760px;
+    background: #c0c0c0; color: #000; font: 13px Tahoma, "MS Sans Serif", Arial, sans-serif;
+  }
+  /* Windows 98 bevels */
+  .raised  { border: 2px solid; border-color: #fff #404040 #404040 #fff; box-shadow: inset -1px -1px #808080, inset 1px 1px #dfdfdf; }
+  .sunken  { border: 2px solid; border-color: #808080 #fff #fff #808080; box-shadow: inset 1px 1px #404040; }
+  button { font: inherit; color: #000; background: #c0c0c0; cursor: pointer; padding: 4px 8px; }
+  button:active:not(:disabled) { border-color: #404040 #fff #fff #404040; box-shadow: inset 1px 1px #808080; padding: 5px 7px 3px 9px; }
+  button:disabled { color: #808080; text-shadow: 1px 1px #fff; cursor: default; }
+
+  .title-bar { background: linear-gradient(90deg, #0a246a, #a6caf0); color: #fff; font-weight: bold; font-size: 15px; padding: 3px 4px; display: flex; justify-content: space-between; align-items: center; }
+  .title-bar .t { display: flex; align-items: center; gap: 6px; }
+  .title-bar img { width: 16px; height: 16px; image-rendering: pixelated; }
+  .wc button { width: 22px; height: 20px; padding: 0; line-height: 14px; font-weight: bold; font-size: 12px; margin-left: 2px; }
+  .menu { display: flex; gap: 2px; padding: 3px 6px; }
+  .menu span { padding: 2px 8px; cursor: default; }
+  .menu span:hover { background: #000080; color: #fff; }
+
+  /* ---- the banner: circus curtains, a TV that sells ad space, and the logo ---- */
+  .banner { margin: 2px 8px 6px; height: 92px; display: flex; border: 2px solid #000; background: #8a1c1c; overflow: hidden; }
+  .curtain { flex: 1; min-width: 70px; display: flex; align-items: center; justify-content: center;
+    background: repeating-linear-gradient(90deg, #a52a2a 0 14px, #e8dcc0 14px 28px); }
+  .frame { width: 62px; height: 78px; border: 4px solid #c9a227; border-radius: 50%; background: #2a1a12; display: flex; align-items: center; justify-content: center; box-shadow: inset 0 0 8px #000; }
+  .frame svg { width: 50px; height: 50px; }
+  .adslot { width: 310px; flex: none; margin: 8px 0; cursor: pointer; overflow: hidden; position: relative; font-family: Arial, Helvetica, sans-serif; }
+  .adslot .ad { position: absolute; inset: 0; display: flex; align-items: center; padding: 6px 10px; gap: 10px; }
+  .logo { flex: none; width: 300px; background: #fff; display: flex; align-items: center; justify-content: center; gap: 8px; border-left: 3px solid #000; }
+  .logo img { width: 56px; height: 56px; image-rendering: pixelated; }
+  .logo b { font-family: 'Comic Sans MS', 'Comic Sans', 'Comic Neue', 'Chalkboard SE', cursive; font-weight: bold; font-size: 38px; color: #111; line-height: 1; }
+  @keyframes bump { 0%,86%,100% { transform: translate(0,0); } 88% { transform: translate(-3px,1px); } 91% { transform: translate(3px,-1px); } 94% { transform: translate(-2px,0); } }
+  @keyframes blink { 50% { opacity: 0; } }
+  .bump { animation: bump 2.6s infinite; } .blink { animation: blink 1s steps(1) infinite; }
+
+  .tabs { display: flex; gap: 2px; padding: 0 8px 6px; }
+  .tabs button { flex: 1; padding: 6px 4px; font-size: 14px; }
+  .tabs button.on { border-color: #404040 #fff #fff #404040; box-shadow: inset 1px 1px #808080; background: repeating-conic-gradient(#d4d0c8 0 25%, #c0c0c0 0 50%) 0 0 / 2px 2px; font-weight: bold; }
+
+  .main { flex: 1; display: flex; gap: 8px; padding: 0 8px; min-height: 0; }
+  .left { width: 215px; flex: none; display: flex; flex-direction: column; gap: 8px; }
+  .lbox { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+  .lbox.off { flex: 0 0 38%; }
+  .lh { padding: 3px 8px; font-size: 15px; background: #c0c0c0; }
+  .list { flex: 1; overflow: auto; background: #fff; font-size: 15px; }
+  .list div { padding: 2px 6px; cursor: default; white-space: nowrap; }
+  .list div.sel { background: #000080; color: #fff; }
+  .dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 5px; border: 1px solid #000; vertical-align: -1px; }
+  .dot.on { background: #1ec41e; } .dot.off { background: #e02020; }
+
+  .right { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+  .sbar { display: flex; align-items: center; gap: 8px; padding: 2px 0; }
+  .sbar input { flex: 1; background: #fff; padding: 4px 6px; font: 15px "Courier New", monospace; outline: none; }
+  .panel { flex: 1; overflow: auto; background: #fff; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  th { position: sticky; top: 0; background: #c0c0c0; text-align: left; font-weight: normal; padding: 2px 6px; border: 1px solid; border-color: #fff #808080 #808080 #fff; white-space: nowrap; }
+  td { padding: 3px 6px; white-space: nowrap; }
+  tr.row.sel td { background: #000080; color: #fff; }
+  .stars { color: #e8b800; letter-spacing: -1px; }
+  tr.row.sel .stars { color: #ffe066; }
+  .ico { width: 16px; height: 16px; vertical-align: -3px; margin-right: 6px; image-rendering: pixelated; }
+  .gen { display: inline-block; width: 16px; margin-right: 6px; text-align: center; }
+  .empty { padding: 22px 16px; line-height: 1.7; color: #333; }
+  .empty b { color: #800000; }
+  .pbar { display: inline-block; width: 120px; height: 14px; background: #fff; border: 2px solid; border-color: #808080 #fff #fff #808080; vertical-align: middle; position: relative; }
+  .pbar i { position: absolute; left: 0; top: 0; bottom: 0; background: repeating-linear-gradient(90deg, #008000 0 7px, transparent 7px 9px); }
+
+  .chatbox { padding: 8px 10px; font: 15px/1.5 "Courier New", monospace; }
+  .chatbox div { padding: 1px 0; }
+  .actions { display: grid; grid-template-columns: 1fr 1.5fr 1.5fr 1fr; gap: 6px; padding: 8px; }
+  .actions button { padding: 7px 6px; font-size: 14px; }
+  .msg { margin: 0 8px 6px; padding: 3px 8px; min-height: 24px; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: #c0c0c0; }
+  .statusbar { display: flex; gap: 4px; padding: 3px 4px 4px; font-size: 14px; }
+  .statusbar div { padding: 2px 8px; border: 1px solid; border-color: #808080 #fff #fff #808080; white-space: nowrap; }
+  .statusbar .grow { flex: 1; }
+
+  /* little Windows 98 message boxes */
+  .shade { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 50; }
+  .dlg { width: 360px; background: #c0c0c0; }
+  .dlg .tb { background: linear-gradient(90deg, #0a246a, #a6caf0); color: #fff; font-weight: bold; padding: 3px 6px; }
+  .dlg .bd { padding: 16px 16px 8px; display: flex; gap: 14px; align-items: flex-start; font-size: 14px; line-height: 1.45; }
+  .dlg .bd .i { font-size: 30px; line-height: 1; }
+  .dlg .ft { text-align: center; padding: 8px 0 14px; }
+  .dlg .ft button { width: 84px; }
+</style>
+</head>
+<body>
+  <div class="title-bar">
+    <span class="t"><img class="flag" alt="">Kidnapster v1.04 BETA &copy; BigTop Inc.</span>
+    <span class="wc"><button class="raised" onclick="decor()">_</button><button class="raised" onclick="decor()">&#9633;</button><button class="raised" onclick="window.close()" title="Close Tab">X</button></span>
+  </div>
+  <div class="menu"><span data-m="File">File</span><span data-m="Settings">Settings</span><span data-m="Help">Help</span></div>
+
+  <div class="banner">
+    <div class="curtain"><div class="frame" id="faceL"></div></div>
+    <div class="adslot sunken" id="adslot" title="Click to visit our sponsor"></div>
+    <div class="curtain"><div class="frame" id="faceR"></div></div>
+    <div class="logo"><img class="flag" alt=""><b>Kidnapster</b></div>
+  </div>
+
+  <div class="tabs" id="tabs">
+    <button class="raised" data-t="chat">&#128172; Chat Area</button>
+    <button class="raised" data-t="library">&#128193; Library</button>
+    <button class="raised on" data-t="search">&#10067; Search</button>
+    <button class="raised" data-t="hot">&#11088; Hot List</button>
+    <button class="raised" data-t="transfer" id="tabX">&#11015; Transfer</button>
+    <button class="raised" data-t="feedback">&#128161; Feedback</button>
+  </div>
+
+  <div class="main">
+    <div class="left">
+      <div class="lbox"><div class="lh raised">Online</div><div class="list sunken" id="online"></div></div>
+      <div class="lbox off"><div class="lh raised">Offline</div><div class="list sunken" id="offline"></div></div>
+    </div>
+    <div class="right">
+      <div class="sbar" id="sbar">
+        <span>Search for:</span>
+        <input id="q" class="sunken" type="text" placeholder="song, file, or hash code" autocomplete="off" spellcheck="false" autofocus />
+        <button class="raised" id="goBtn" style="width:90px">Search</button>
+      </div>
+      <div class="sbar" id="cbar" style="display:none">
+        <span>Say:</span>
+        <input id="cq" class="sunken" type="text" placeholder="type something. everyone can see." autocomplete="off" spellcheck="false" />
+        <button class="raised" id="cGo" style="width:90px">Send</button>
+      </div>
+      <div class="panel sunken" id="panel"></div>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="raised" data-a="add">Add Clown</button>
+    <button class="raised" id="dlBtn" disabled>Download Selected Song(s)</button>
+    <button class="raised" data-a="stop">Stop Search</button>
+    <button class="raised" data-a="clear">Clear Inactive</button>
+    <button class="raised" data-a="remove">Remove Clown</button>
+    <button class="raised" data-a="refresh" style="grid-column: span 2">Refresh Visible List</button>
+    <div class="sunken" style="padding:6px 8px;font-size:14px" id="speed">Speed: 0.0 KB/s</div>
+  </div>
+  <div class="msg sunken" id="msg">Connected to the network. Everybody is here. Nobody is watching.</div>
+  <div class="statusbar">
+    <div id="me">Online (NewUser_1989): Sharing 0 songs.</div>
+    <div class="grow" id="libs">Currently 13,420 songs available in 13 libraries.</div>
+  </div>
+
+<script>
+// ============================================================
+// KIDNAPSTER v1.04 BETA. Fake file sharing for FundOS 89.
+// To add a file: copy a line in FILES.  kb = size, rate = download KB/s, peers = how many have it,
+// k = extra search words, q = stars (1-3), br = bitrate, len = length.
+// To add a banner ad: copy one in ADS.  To add a person: copy one in USERS.
+// ============================================================
+const FILES = [
+  { n: 'calliope_midi_collection_vol3.mid',         kb: 212,   t: 'MIDI', u: 'ringmaster_dave', sp: 'DSL',     rate: 60,   peers: 9,  q: 2, br: '-',   len: '9:41',  k: 'clown circus music' },
+  { n: 'sad_trombone_remix_(extended).mp3',         kb: 3400,  t: 'MP3',  u: 'wahwah_wendy',    sp: 'Cable',   rate: 420,  peers: 14, q: 3, br: '128', len: '3:34',  k: 'music clown joke' },
+  { n: 'honk_if_u_love_clowns_dance_mix.mp3',       kb: 4100,  t: 'MP3',  u: 'xX_giggles_Xx',   sp: 'T1',      rate: 700,  peers: 31, q: 3, br: '128', len: '4:21',  k: 'honk music' },
+  { n: 'carnival_laughter_loop_REAL.mp3',           kb: 3600,  t: 'MP3',  u: 'custard_kid',     sp: 'DSL',     rate: 300,  peers: 7,  q: 2, br: '128', len: '3:51',  k: 'carnival clown sound' },
+  { n: 'entry_of_the_gladiators_calliope_remix.mp3',kb: 4800,  t: 'MP3',  u: 'ringmaster_dave', sp: 'DSL',     rate: 350,  peers: 11, q: 3, br: '192', len: '4:26',  k: 'circus music clown' },
+  { n: 'how_to_juggle_chainsaws_LIVE.avi',          kb: 18400, t: 'AVI',  u: 'tape_trader_77',  sp: 'DSL',     rate: 900,  peers: 3,  q: 1, br: '-',   len: '12:08', k: 'video clown circus' },
+  { n: 'clown_car_physics_final_FINAL_v2.doc',      kb: 96,    t: 'DOC',  u: 'custard_kid',     sp: 'Dial-up', rate: 25,   peers: 2,  q: 1, br: '-',   len: '-',     k: 'clown car science' },
+  { n: 'balloon_animal_anatomy_diagrams.zip',       kb: 1240,  t: 'ZIP',  u: 'twist_n_shout',   sp: 'Cable',   rate: 300,  peers: 6,  q: 2, br: '-',   len: '-',     k: 'clown balloon' },
+  { n: 'pie_throwing_techniques_1989.pdf',          kb: 780,   t: 'PDF',  u: 'custard_kid',     sp: 'DSL',     rate: 150,  peers: 5,  q: 2, br: '-',   len: '-',     k: 'clown pie' },
+  { n: 'free_corn_dog_coupon.txt',                  kb: 1,     t: 'TXT',  u: 'mister_m',        sp: 'T1',      rate: 5,    peers: 66, q: 3, br: '-',   len: '-',     k: 'food coupon corn dog mustard' },
+  { n: 'americas_funniest_honks.mpg',               kb: 22800, t: 'MPG',  u: 'tape_trader_77',  sp: 'T1',      rate: 1100, peers: 8,  q: 2, br: '-',   len: '28:30', k: 'honk video' },
+  { n: 'totally_legit_photoshop_crack.exe',         kb: 666,   t: 'EXE',  u: 'definitely_not_a_clown', sp: 'Cable', rate: 200, peers: 1, q: 1, br: '-',   len: '-',     k: 'crack program software' },
+  { n: 'mom_dont_open_this.exe',                    kb: 13,    t: 'EXE',  u: 'xX_giggles_Xx',   sp: 'Dial-up', rate: 8,    peers: 1,  q: 1, br: '-',   len: '-',     k: 'program cursed' },
+  { n: 'nothing_to_see_here.jpg',                   kb: 88,    t: 'JPG',  u: 'ringmaster_dave', sp: 'DSL',     rate: 40,   peers: 4,  q: 1, br: '-',   len: '-',     k: 'picture clown face' }
+];
+// The hidden file. Only shows up when you type its exact hash code (see Clown Explorer's guestbook).
+const SECRETS = {
+  'HONK-66B': { n: 'containment_patch_HONK-66B.exe', kb: 13, t: 'EXE', u: 'Dr_Vance', sp: 'Dial-up', rate: 0.6, peers: 1, q: 3, br: '-', len: '-', k: '', secret: true }
+};
+// Who's online. "note" is what you get when you double-click them and they have nothing to share.
+const USERS = [
+  { n: 'ringmaster_dave',  on: true }, { n: 'wahwah_wendy', on: true }, { n: 'custard_kid', on: true },
+  { n: 'mister_m',         on: true }, { n: 'tape_trader_77', on: true }, { n: 'xX_giggles_Xx', on: true },
+  { n: 'Angry_Larz_Tennis_Starz', on: true, note: 'Angry_Larz_Tennis_Starz is not sharing any files. Angry_Larz_Tennis_Starz is sharing his feelings.' },
+  { n: 'Jaymz_83',         on: true, note: 'Jaymz_83 is not sharing any files. Jaymz_83 is just here to keep the peace.' },
+  { n: 'BOZO_ROOT',        on: true, note: 'BOZO_ROOT is not sharing any files. BOZO_ROOT is watching you type.' },
+  { n: 'Dr_Vance',         on: false, note: 'Dr_Vance has been offline since 10/31/1989 02:14 AM.' },
+  { n: 'SysAdmin_K',       on: false }, { n: 'twist_n_shout', on: false }, { n: 'one_hand_ned', on: false }, { n: 'definitely_not_a_clown', on: false }
+];
+// Banner ads. Some are normal. Some are not. "trapped" ones get a different message when clicked.
+const face = hat => '<svg viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg">' +
+  (hat ? '<rect x="19" y="3" width="22" height="14" fill="#111"/><rect x="13" y="16" width="34" height="4" fill="#111"/><rect x="19" y="12" width="22" height="3" fill="#a52a2a"/>' : '') +
+  '<circle cx="11" cy="30" r="9" fill="#2e9e2e"/><circle cx="49" cy="30" r="9" fill="#2e9e2e"/>' +
+  '<circle cx="30" cy="33" r="19" fill="#f3e9d8" stroke="#222" stroke-width="1.5"/>' +
+  '<ellipse cx="22.5" cy="29" rx="3.5" ry="4.5" fill="#fff" stroke="#222"/><ellipse cx="37.5" cy="29" rx="3.5" ry="4.5" fill="#fff" stroke="#222"/>' +
+  '<circle cx="23.5" cy="30" r="1.8" fill="#111"/><circle cx="36.5" cy="30" r="1.8" fill="#111"/>' +
+  '<circle cx="30" cy="37" r="4.5" fill="#d62020"/><path d="M19 44 Q30 55 41 44" stroke="#c01818" stroke-width="3.2" fill="none"/></svg>';
+const magnet = () => '<svg viewBox="0 0 40 40" width="46" height="46" style="flex:none;margin-right:-6px" xmlns="http://www.w3.org/2000/svg"><path d="M5 5H14V24A6 6 0 0 0 26 24V5H35V24A15 15 0 0 1 5 24Z" fill="#d62020" stroke="#111" stroke-width="1.5"/><rect x="5" y="5" width="9" height="8" fill="#ddd" stroke="#111" stroke-width="1.5"/><rect x="26" y="5" width="9" height="8" fill="#ddd" stroke="#111" stroke-width="1.5"/></svg>';
+const lemon = () => '<svg viewBox="0 0 48 40" width="52" height="44" style="flex:none" xmlns="http://www.w3.org/2000/svg"><ellipse cx="24" cy="23" rx="19" ry="13" fill="#ffe600" stroke="#8a7a00" stroke-width="2"/><path d="M4 23 l-3 -2 M44 23 l3 -2" stroke="#8a7a00" stroke-width="2"/><path d="M26 10 q8 -8 16 -4 q-6 8 -16 4Z" fill="#2e8b2e" stroke="#14400f" stroke-width="1.5"/><path d="M17 20 q3 -3 6 -2" stroke="#fff7a0" stroke-width="2.5" fill="none"/></svg>';
+const ADS = [
+  { bg: '#fff', c: '#000', html: '<div style="flex:1;font:bold 20px/1.1 Arial">Want Your Ad Here?</div><div style="background:#c00;color:#fff;font:bold 12px/1.2 Arial;padding:4px 8px;text-align:center">Inquire<br>Within</div>', msg: 'Thank you for visiting our sponsor! (Your ad could be here. It could also be anywhere.)' },
+  { bg: '#ffe94a', c: '#000', html: '<div style="flex:1"><div style="font:bold 22px Arial;color:#c00">HONK PREMIUM</div><div style="font:12px Arial">100% clown-free downloads*</div><div style="font:9px Arial;color:#555">*results may vary</div></div>', msg: 'HONK PREMIUM is not available in your area. Your area is also not available.' },
+  { bg: '#1f3a8a', c: '#fff', html: '<div style="flex:1"><div style="font:bold 20px Arial">DOWNLOAD MORE RAM!</div><div style="font:12px Arial;color:#cfe">free. instant. totally safe.</div></div>', msg: 'Downloading 4 MB of RAM... just kidding. You cannot download RAM.' },
+  { bg: '#000', c: '#39ff14', trapped: true, html: '<div style="font:15px/1.4 \'Courier New\',monospace;color:#39ff14">&gt; is this thing on?<span class="blink">_</span></div>', msg: 'You clicked the banner. Something in the banner clicked back.' },
+  { bg: '#fff', c: '#000', trapped: true, html: '<div class="bump" style="width:54px;height:54px;flex:none">' + face(false) + '</div><div style="flex:1"><div style="font:bold 17px Arial">knock knock...</div><div style="font:12px Arial;color:#555">anyone out there?</div></div>', msg: 'The banner ad would like you to stop tapping on the glass. It is trying to sleep.' },
+  { bg: '#000', c: '#f00', trapped: true, html: '<div style="flex:1;text-align:center"><div style="font:bold 20px Arial;color:#e00;letter-spacing:2px">THIS IS NOT AN AD</div><div style="font:11px Arial;color:#888">please click it</div></div>', msg: 'Thank you for clicking. It has been very quiet in here.' },
+  // Rival file sharers. The U in UAbhorrent is a magnet. LemonWire is sour on purpose.
+  { bg: '#e6efe0', c: '#14400f', html: magnet() + '<div style="flex:1"><div style="font:bold 25px Arial;color:#14400f;letter-spacing:-1px">Abhorrent</div><div style="font:12px Arial;color:#3a5a35">Download anything. Regret everything.</div></div>', msg: 'UAbhorrent: your download has been attracted. It will not be returning.' },
+  { bg: '#8cc63f', c: '#14300a', html: lemon() + '<div style="flex:1"><div style="font:bold 18px Arial">Why so sour, Larz?</div><div style="font:13px Arial">Try LemonWire, sweetie!</div></div>', msg: 'LemonWire: 100% free. 100% sour. Your free trial expired before you clicked.' }
+];
+
+// The pirate flag lives inside this file, so it shows up no matter where the page is opened from.
+const FLAG = 'data:image/png;base64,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';
+const $ = id => document.getElementById(id);
+const FILES_KEY = 'blacksite.files';   // the fake Downloads folder: every program reads and writes this one list
+const OLD_KEY = 'blacksite.kidnapster.downloaded';   // the first version saved just names; this moves them over
+const ME = 'NewUser_1989';
+let tab = 'search', shown = [], selected = -1, xfers = [], lastQuery = '', searched = false, adNow = 0;
+
+// ---------- little Windows 98 message boxes ----------
+function msgBox(title, text) {
+  const s = document.createElement('div'); s.className = 'shade';
+  s.innerHTML = '<div class="dlg raised"><div class="tb"></div><div class="bd"><span class="i">&#9888;&#65039;</span><span></span></div><div class="ft"><button class="raised">OK</button></div></div>';
+  s.querySelector('.tb').textContent = title; s.querySelectorAll('.bd span')[1].textContent = text;
+  const key = e => { if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); close(); } };
+  const close = () => { s.remove(); removeEventListener('keydown', key); };
+  s.querySelector('button').onclick = close; addEventListener('keydown', key);
+  document.body.appendChild(s); s.querySelector('button').focus();
+}
+function decor() { setStatus('That button is just for looks. This is a very small window.'); }
+function setStatus(s) { $('msg').textContent = s; $('msg').title = s; }
+
+// ---------- banner ads ----------
+function paintFaces() { $('faceL').innerHTML = face(true); $('faceR').innerHTML = face(false); }
+function showAd(i) {
+  adNow = i; const a = ADS[i];
+  $('adslot').innerHTML = '<div class="ad" style="background:' + a.bg + ';color:' + a.c + '">' + a.html + '</div>';
+}
+function nextAd() {
+  let i; do { i = Math.floor(Math.random() * ADS.length); } while (i === adNow);
+  showAd(i);
+}
+$('adslot').addEventListener('click', () => msgBox(ADS[adNow].trapped ? 'Kidnapster' : 'Sponsor', ADS[adNow].msg));
+
+// ---------- who's online ----------
+function paintUsers() {
+  const row = u => '<div data-u="' + u.n + '"><span class="dot ' + (u.on ? 'on' : 'off') + '"></span>' + u.n + '</div>';
+  $('online').innerHTML = USERS.filter(u => u.on).map(row).join('');
+  $('offline').innerHTML = USERS.filter(u => !u.on).map(row).join('');
+}
+['online', 'offline'].forEach(id => {
+  $(id).addEventListener('click', e => {
+    const d = e.target.closest('[data-u]'); if (!d) return;
+    document.querySelectorAll('.list div').forEach(x => x.classList.toggle('sel', x === d));
+  });
+  $(id).addEventListener('dblclick', e => { const d = e.target.closest('[data-u]'); if (d) browse(d.dataset.u); });
+});
+function browse(name) {
+  const u = USERS.find(x => x.n === name);
+  if (!u.on) { msgBox('Kidnapster', u.note || name + ' is offline.'); return; }
+  const files = FILES.filter(f => f.u === name);
+  showTab('search');
+  shown = files; selected = -1; searched = true; lastQuery = ''; $('dlBtn').disabled = true;
+  setStatus(files.length ? name + ' is sharing ' + files.length + ' file' + (files.length === 1 ? '' : 's') + '.' : (u.note || name + ' is not sharing any files.'));
+  render();
+}
+
+// ---------- search ----------
+function search() {
+  const raw = $('q').value.trim();
+  if (!raw) { setStatus('Type something first. The network can hear you thinking.'); return; }
+  lastQuery = raw; searched = true; showTab('search');
+  const code = raw.toUpperCase();
+  selected = -1; $('dlBtn').disabled = true;
+  if (SECRETS[code]) {
+    shown = [SECRETS[code]];
+    setStatus('Hash code ' + code + ' found. 1 unlisted file. Nobody else can see this one.');
+  } else if (/^[A-Z]{3,5}-[0-9A-Z]{2,4}$/.test(code)) {
+    shown = [];
+    setStatus('No file matches that hash code. Check your spelling. Check your sanity.');
+  } else {
+    const words = raw.toLowerCase().split(/\s+/);
+    shown = (raw === '*' || raw.toLowerCase() === 'all') ? FILES.slice()
+      : FILES.filter(f => words.every(w => (f.n + ' ' + f.k + ' ' + f.u).toLowerCase().includes(w)));
+    setStatus(shown.length + ' result' + (shown.length === 1 ? '' : 's') + ' from ' + (shown.length ? Math.min(66, 3 + shown.length * 4) : 0) + ' peers.');
+  }
+  render();
+}
+
+// ---------- drawing the big list ----------
+function fmt(kb) { return kb >= 1024 ? (kb / 1024).toFixed(1) + ' MB' : (kb < 10 ? kb.toFixed(1) : Math.round(kb)) + ' KB'; }
+const stars = n => '<span class="stars">' + '&#9733;'.repeat(n) + '</span>';
+function icon(t) { return /^(MP3|MIDI|WAV|MPG|AVI)$/.test(t) ? '<img class="ico" src="' + FLAG + '" alt="">' : t === 'EXE' ? '<span class="gen">&#9638;</span>' : '<span class="gen">&#9647;</span>'; }
+function render() {
+  const p = $('panel');
+  $('sbar').style.display = tab === 'search' ? 'flex' : 'none';
+  $('cbar').style.display = tab === 'chat' ? 'flex' : 'none';
+  if (tab === 'search') {
+    if (!searched) {
+      p.innerHTML = '<div class="empty">Type a song, a file, or a <b>hash code</b> and hit Search.<br>Not sure? Try <b>honk</b>, <b>clown</b>, <b>midi</b>, or <b>*</b> to see everything.<br>Double-click a name on the left to browse their files.</div>';
+    } else if (!shown.length) {
+      p.innerHTML = lastQuery ? '<div class="empty">0 files found.<br>Peers say: <b>"never heard of it."</b></div>' : '<div class="empty">Nothing shared. Nothing yet.</div>';
+    } else {
+      p.innerHTML = '<table><thead><tr><th>Quality</th><th>Filename</th><th>Filesize</th><th>Bitrate</th><th>Length</th><th>User</th><th>Connection</th></tr></thead><tbody>' +
+        shown.map((f, i) => '<tr class="row' + (i === selected ? ' sel' : '') + '" data-i="' + i + '"><td>' + stars(f.q) + '</td><td>' + icon(f.t) + f.n + '</td><td>' + fmt(f.kb) +
+          '</td><td>' + f.br + '</td><td>' + f.len + '</td><td>' + f.u + '</td><td>' + f.sp + '</td></tr>').join('') + '</tbody></table>';
+    }
+  } else if (tab === 'chat') {
+    p.innerHTML = '<div class="chatbox">' + chatLog.map(l => l.who === '*'
+      ? '<div style="color:#808080;font-style:italic">* ' + esc(l.text) + '</div>'
+      : '<div><b style="color:' + nameColor(l.who) + '">' + esc(l.who) + ':</b> ' + esc(l.text) + '</div>').join('') + '</div>';
+    p.scrollTop = p.scrollHeight;
+  } else if (tab === 'library') {
+    const mine = xfers.filter(t => t.state === 'done');
+    p.innerHTML = mine.length
+      ? '<table><thead><tr><th>Filename</th><th>Filesize</th><th>Type</th><th>Bitrate</th><th>Length</th></tr></thead><tbody>' + mine.map(t => '<tr><td>' + icon(t.f.t) + t.f.n + '</td><td>' + fmt(t.f.kb) + '</td><td>' + t.f.t + '</td><td>' + t.f.br + '</td><td>' + t.f.len + '</td></tr>').join('') + '</tbody></table>'
+      : '<div class="empty">Your library is empty.<br>You are sharing 0 songs. Everybody else is sharing 666.</div>';
+  } else if (tab === 'transfer') {
+    p.innerHTML = xfers.length
+      ? '<table><thead><tr><th>Quality</th><th>Filename</th><th>Filesize</th><th>Status / Speed</th><th>Bitrate</th><th>Length</th></tr></thead><tbody>' + xfers.map(t => {
+          const pct = Math.floor(t.got / t.f.kb * 100);
+          const st = t.state === 'done' ? 'Complete' : t.state === 'connecting' ? 'Connecting...' : 'Downloading... ' + t.speed.toFixed(1) + ' KB/s';
+          return '<tr><td>' + stars(t.f.q) + '</td><td>' + icon(t.f.t) + t.f.n + '</td><td>' + fmt(t.f.kb) + '</td><td>' + st + ' <span class="pbar"><i style="width:' + pct + '%"></i></span> ' + pct + '%</td><td>' + t.f.br + '</td><td>' + t.f.len + '</td></tr>';
+        }).join('') + '</tbody></table>'
+      : '<div class="empty">No transfers. Double-click a result in the Search tab to download it.</div>';
+  }
+}
+$('panel').addEventListener('click', e => {
+  const tr = e.target.closest('tr.row'); if (!tr) return;
+  selected = +tr.dataset.i;
+  document.querySelectorAll('tr.row').forEach(r => r.classList.toggle('sel', r === tr));
+  $('dlBtn').disabled = false;
+});
+$('panel').addEventListener('dblclick', e => {
+  const tr = e.target.closest('tr.row'); if (tr) startDownload(shown[+tr.dataset.i]);
+});
+
+// ---------- tabs, buttons, menus ----------
+const TABMSG = {
+  hot:      ['Hot List', 'Your Hot List is empty. Nobody here is hot. It is very cold in the server room.'],
+  feedback: ['Feedback', 'Thank you for your feedback. It has been forwarded to Dr. Vance. He will get back to you.']
+};
+function showTab(t) {
+  if (TABMSG[t]) { msgBox(TABMSG[t][0], TABMSG[t][1]); return; }
+  tab = t;
+  if (t === 'chat') startChat();
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+  render();
+}
+$('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) showTab(b.dataset.t); });
+document.querySelector('.menu').addEventListener('click', e => {
+  const m = e.target.dataset.m; if (!m) return;
+  msgBox('Kidnapster', m === 'Help' ? 'Kidnapster v1.04 BETA. Made by BigTop Inc. No refunds. No questions. No exit.' : 'The ' + m + ' menu is not available in the BETA.');
+});
+document.querySelector('.actions').addEventListener('click', e => {
+  const a = e.target.dataset.a; if (!a) return;
+  if (a === 'add')     msgBox('Add Clown', 'Clown added to your Hot List. (The Hot List is not available in the BETA.)');
+  if (a === 'remove')  msgBox('Remove Clown', 'You cannot remove a clown. They have to leave on their own.');
+  if (a === 'stop')    setStatus('Search stopped. The results kept coming anyway.');
+  if (a === 'refresh') { if (lastQuery) { $('q').value = lastQuery; search(); } else setStatus('Nothing to refresh. Search for something first.'); }
+  if (a === 'clear')   { xfers = xfers.filter(t => t.state !== 'done'); setStatus('Inactive transfers cleared. The files are still in your Library.'); render(); updateTabs(); }
+});
+$('dlBtn').addEventListener('click', () => {
+  if (tab === 'search' && selected >= 0) startDownload(shown[selected]); else setStatus('Pick a file in the Search tab first.');
+});
+$('goBtn').addEventListener('click', search);
+$('q').addEventListener('keydown', e => { if (e.key === 'Enter') search(); });
+
+// ---------- downloads ----------
+function sound(name) { try { const a = new Audio('../../assets/audio/' + name); a.play().catch(() => {}); return a; } catch (e) { return null; } }
+function records() { try { return JSON.parse(localStorage.getItem(FILES_KEY) || '[]'); } catch (e) { return []; } }
+function saved() { return records().filter(r => r.from === 'Kidnapster').map(r => r.name); }
+function saveDone(f) { try { const r = records(); if (!r.some(x => x.name === f.n)) { r.push({ name: f.n, kb: f.kb, type: f.t, from: 'Kidnapster' }); localStorage.setItem(FILES_KEY, JSON.stringify(r)); } } catch (e) {} }
+function updateTabs() {
+  const active = xfers.filter(t => t.state !== 'done').length;
+  $('tabX').innerHTML = '&#11015; Transfer' + (active ? ' (' + active + ')' : '');
+  $('me').textContent = 'Online (' + ME + '): Sharing ' + saved().length + (saved().length === 1 ? ' song.' : ' songs.');
+}
+function startDownload(f) {
+  if (!f) return;
+  const x = xfers.find(t => t.f.n === f.n);
+  if (x) { setStatus(x.state === 'done' ? 'You already have that one. It is in your Library.' : 'Already downloading that one. Patience.'); return; }
+  const t = { f, got: 0, state: 'connecting', wait: f.secret ? 4000 : 1200, speed: 0, peers: 0, modem: null };
+  if (f.secret) t.modem = sound('dial-up-modem-02.mp3');   // the slow, scary connection
+  xfers.push(t);
+  setStatus('Connecting to ' + f.u + '... (watch the Transfer tab)');
+  render(); updateTabs();
+}
+function tick() {
+  let changed = false;
+  xfers.forEach(t => {
+    if (t.state === 'connecting') {
+      t.wait -= 250; changed = true;
+      if (t.wait <= 0) {
+        t.state = 'downloading'; t.peers = Math.max(1, Math.round(1 + Math.random() * (t.f.peers - 1)));
+        if (t.modem) { t.modem.pause(); t.modem = null; }
+        setStatus('Connected. Downloading ' + t.f.n + ' from ' + t.f.u + '...');
+      }
+    } else if (t.state === 'downloading') {
+      changed = true;
+      t.speed = t.f.rate * (0.6 + Math.random() * 0.8);
+      t.got = Math.min(t.f.kb, t.got + t.speed * 0.25);
+      if (t.got >= t.f.kb) {
+        t.state = 'done'; t.speed = 0; saveDone(t.f); sound('beep-02.mp3'); updateTabs();
+        setStatus(t.f.secret ? 'Download complete: ' + t.f.n + '. Saved to your Library. The file feels warm.' : 'Download complete: ' + t.f.n + '. Saved to your Library.');
+      }
+    }
+  });
+  const total = xfers.reduce((s, t) => s + (t.state === 'downloading' ? t.speed : 0), 0);
+  $('speed').textContent = 'Speed: ' + total.toFixed(1) + ' KB/s';
+  if (changed && tab === 'transfer') render();
+}
+
+
+// ---------- the chat room: a few people, one sore loser, one thing that is not a person ----------
+// Each line is [who, text]. "*" is a room announcement. Lines drip in one at a time after you open Chat Area.
+let CHAT_MS = 1600;
+const CHAT = [
+  ['*', 'You have joined #general. 9 people are here. 1 of them is not a person.'],
+  ['Angry_Larz_Tennis_Starz', 'STOP STEALING MY MUSIC. IT IS NOT YOURS. IT IS MINE.'],
+  ['wahwah_wendy', 'larz it is 3am'],
+  ['Angry_Larz_Tennis_Starz', 'i put FOUR YEARS into this album'],
+  ['custard_kid', 'it is on here for free'],
+  ['Angry_Larz_Tennis_Starz', 'EXACTLY. so why is nobody downloading my new album for FREE on here??'],
+  ['custard_kid', 'bc we already downloaded it'],
+  ['Angry_Larz_Tennis_Starz', '...'],
+  ['Angry_Larz_Tennis_Starz', 'THAT is why nobody is buying it!!'],
+  ['ringmaster_dave', 'track 4 slaps tho'],
+  ['Angry_Larz_Tennis_Starz', 'you are all thieves. THIEVES. i hope you are proud'],
+  ['mister_m', 'proud of what. we are all here for the corn dogs'],
+  ['Angry_Larz_Tennis_Starz', 'i made enough off it this weekend to buy a whole corn dog stand'],
+  ['mister_m', '...i sell corn dogs. you owe me $4'],
+  ['Jaymz_83', 'Larz. buddy. log off. sleep it off.'],
+  ['Jaymz_83', 'you are not helping. let it go.'],
+  ['Angry_Larz_Tennis_Starz', 'you are NOT my bandmate'],
+  ['Jaymz_83', 'i am literally your bandmate'],
+  ['*', 'Angry_Larz_Tennis_Starz has left the chat.'],
+  ['Jaymz_83', 'sorry everyone. he does this every full moon.'],
+  ['BOZO_ROOT', 'honk.']
+];
+const NAMECOL = ['#0000a0', '#a00000', '#006000', '#800080', '#806000', '#008080', '#a04000'];
+const nameColor = n => n === 'BOZO_ROOT' ? '#e00000' : n === ME ? '#000000' : NAMECOL[[...n].reduce((a, c) => a + c.charCodeAt(0), 0) % NAMECOL.length];
+const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+let chatLog = [], chatI = 0, chatStarted = false, muted = false;
+function chatPush(who, text) {
+  chatLog.push({ who, text });
+  if (who === '*' && text === 'Angry_Larz_Tennis_Starz has left the chat.') {      // he really leaves: he goes to the offline list
+    const u = USERS.find(x => x.n === 'Angry_Larz_Tennis_Starz'); u.on = false; u.note = 'Angry_Larz_Tennis_Starz is offline. He is sulking.'; paintUsers();
+  }
+  if (tab === 'chat') render();
+}
+function startChat() {
+  if (chatStarted) return;
+  chatStarted = true;
+  (function next() {
+    if (chatI >= CHAT.length) return;
+    chatPush(CHAT[chatI][0], CHAT[chatI][1]); chatI++;
+    setTimeout(next, CHAT_MS);
+  })();
+}
+function sendChat() {
+  const t = $('cq').value.trim(); if (!t) return;
+  $('cq').value = '';
+  chatPush(ME, t);
+  setTimeout(() => {
+    chatPush('*', muted ? 'You are muted.' : 'BOZO_ROOT has muted you.');
+    muted = true;
+  }, 800);
+}
+$('cGo').addEventListener('click', sendChat);
+$('cq').addEventListener('keydown', e => { if (e.key === 'Enter') sendChat(); });
+
+// ---------- start ----------
+// move anything saved by the first version into the shared Downloads list
+try {
+  JSON.parse(localStorage.getItem(OLD_KEY) || '[]').forEach(n => { const f = FILES.find(x => x.n === n) || Object.values(SECRETS).find(x => x.n === n); if (f) saveDone(f); });
+  localStorage.removeItem(OLD_KEY);
+} catch (e) {}
+saved().forEach(name => {
+  const f = FILES.find(x => x.n === name) || Object.values(SECRETS).find(x => x.n === name);
+  if (f) xfers.push({ f, got: f.kb, state: 'done', wait: 0, speed: 0, peers: 0, modem: null });
+});
+document.querySelectorAll('img.flag').forEach(i => { i.src = FLAG; });
+paintFaces(); paintUsers(); showAd(0); render(); updateTabs();
+// if a file is deleted from the Downloads folder, it disappears from the Library here too
+addEventListener('storage', e => {
+  if (e.key !== FILES_KEY) return;
+  const have = saved();
+  xfers = xfers.filter(t => t.state !== 'done' || have.includes(t.f.n));
+  render(); updateTabs();
+});
+setInterval(tick, 250);
+setInterval(nextAd, 7000);          // a new banner every few seconds. Not all of them are ads.
+setInterval(() => { $('libs').textContent = 'Currently ' + (13400 + Math.floor(Math.random() * 60)).toLocaleString('en-US') + ' songs available in 13 libraries.'; }, 3000);
+</script>
+</body>
+</html>

@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Downloads</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { display: flex; flex-direction: column; overflow: hidden; min-width: 560px; background: #c0c0c0; color: #000; font: 13px Tahoma, "MS Sans Serif", Arial, sans-serif; }
+  .raised  { border: 2px solid; border-color: #fff #404040 #404040 #fff; box-shadow: inset -1px -1px #808080, inset 1px 1px #dfdfdf; }
+  .sunken  { border: 2px solid; border-color: #808080 #fff #fff #808080; box-shadow: inset 1px 1px #404040; }
+  button { font: inherit; color: #000; background: #c0c0c0; cursor: pointer; padding: 5px 14px; font-size: 14px; }
+  button:active:not(:disabled) { border-color: #404040 #fff #fff #404040; box-shadow: inset 1px 1px #808080; padding: 6px 13px 4px 15px; }
+  button:disabled { color: #808080; text-shadow: 1px 1px #fff; cursor: default; }
+
+  .title-bar { background: linear-gradient(90deg, #0a246a, #a6caf0); color: #fff; font-weight: bold; font-size: 15px; padding: 3px 4px; display: flex; justify-content: space-between; align-items: center; }
+  .wc button { width: 22px; height: 20px; padding: 0; line-height: 14px; font-weight: bold; font-size: 12px; margin-left: 2px; }
+  .tools { display: flex; gap: 6px; padding: 6px 8px; }
+  .addr { display: flex; align-items: center; gap: 8px; padding: 0 8px 6px; }
+  .addr .path { flex: 1; background: #fff; padding: 3px 8px; font-size: 14px; }
+  .panel { flex: 1; margin: 0 8px; overflow: auto; background: #fff; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th { position: sticky; top: 0; background: #c0c0c0; text-align: left; font-weight: normal; padding: 2px 8px; border: 1px solid; border-color: #fff #808080 #808080 #fff; white-space: nowrap; }
+  td { padding: 3px 8px; white-space: nowrap; }
+  tr.row { cursor: default; }
+  tr.row.sel td { background: #000080; color: #fff; }
+  .ico { display: inline-block; width: 22px; text-align: center; margin-right: 4px; }
+  .empty { padding: 28px 18px; line-height: 1.7; color: #333; }
+  .statusbar { display: flex; gap: 4px; padding: 6px 8px 8px; font-size: 13px; }
+  .statusbar div { padding: 2px 8px; border: 1px solid; border-color: #808080 #fff #fff #808080; white-space: nowrap; }
+  .statusbar .grow { flex: 1; }
+
+  .shade { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 50; }
+  .dlg { width: 380px; background: #c0c0c0; }
+  .dlg .tb { background: linear-gradient(90deg, #0a246a, #a6caf0); color: #fff; font-weight: bold; padding: 3px 6px; }
+  .dlg .bd { padding: 16px 16px 8px; display: flex; gap: 14px; align-items: flex-start; font-size: 14px; line-height: 1.45; }
+  .dlg .bd .i { font-size: 30px; line-height: 1; }
+  .dlg .bd .tx { white-space: pre-wrap; }
+  .dlg .ft { text-align: center; padding: 8px 0 14px; display: flex; gap: 10px; justify-content: center; }
+  .dlg .ft button { width: 84px; padding: 4px 8px; }
+</style>
+</head>
+<body>
+  <div class="title-bar">
+    <span>&#128193; Downloads</span>
+    <span class="wc"><button class="raised" onclick="window.close()" title="Close Tab">X</button></span>
+  </div>
+  <div class="tools">
+    <button class="raised" id="bOpen" disabled>Open</button>
+    <button class="raised" id="bDel" disabled>Delete</button>
+    <button class="raised" id="bRef">Refresh</button>
+  </div>
+  <div class="addr"><span>Address</span><div class="path sunken">C:\FUNDOS\DOWNLOADS</div></div>
+  <div class="panel sunken" id="panel"></div>
+  <div class="statusbar"><div id="count">0 object(s)</div><div class="grow" id="size">0 KB</div></div>
+
+<script>
+// ============================================================
+// THE DOWNLOADS FOLDER (inside FundOS 89)
+// This is not a real folder. It reads one shared list that the browser remembers.
+// Any program (Kidnapster, Clown Mail, ...) adds a file by pushing a record onto that list:
+//   { name: 'free_corn_dog_coupon.txt', kb: 1, type: 'TXT', from: 'Kidnapster' }
+// To change what a file does when opened, edit OPEN (one file) or BYTYPE (a whole kind of file).
+// ============================================================
+const FILES_KEY = 'blacksite.files';
+
+const TYPES = { MP3: 'MP3 Audio', MIDI: 'MIDI Sequence', AVI: 'Video Clip', MPG: 'Video Clip', DOC: 'Document', PDF: 'PDF Document', TXT: 'Text Document', ZIP: 'Compressed Folder', JPG: 'JPEG Image', EXE: 'Application' };
+const ICONS = { MP3: '&#127925;', MIDI: '&#127925;', AVI: '&#127902;&#65039;', MPG: '&#127902;&#65039;', DOC: '&#128196;', PDF: '&#128196;', TXT: '&#128221;', ZIP: '&#128476;&#65039;', JPG: '&#128444;&#65039;', EXE: '&#9881;&#65039;' };
+
+// What happens when you open one specific file: [window title, message]
+const OPEN = {
+  'free_corn_dog_coupon.txt':           ['free_corn_dog_coupon.txt - Notepad', 'GOOD FOR ONE (1) FREE CORN DOG.\n\nPresent to Mister Mustard.\nExpires: never.\nTerms: there are no terms.\n\n(Do not ask where he gets the corn dogs.)'],
+  'mom_dont_open_this.exe':             ['mom_dont_open_this.exe', 'You were warned.'],
+  'totally_legit_photoshop_crack.exe':  ['Photoshop Crack', 'This program has performed an illegal operation and will be shut down.\n\n(It was not legit.)'],
+  'containment_patch_HONK-66B.exe':     ['Containment Patch', 'Nothing happens. Yet.'],
+  'nothing_to_see_here.jpg':            ['Image Viewer', 'The image is a very close-up photograph of a clown looking directly into the camera.\n\nYou did not need to see that.']
+};
+// What happens for any kind of file not listed above
+const BYTYPE = {
+  MP3:  'FunAmp is not installed yet. This song will have to wait.',
+  MIDI: 'FunAmp is not installed yet. This song will have to wait.',
+  AVI:  'There is no video player installed. The video is still playing somewhere, though.',
+  MPG:  'There is no video player installed. The video is still playing somewhere, though.',
+  ZIP:  'This compressed folder is corrupt. Something inside it is still wiggling.',
+  DOC:  'The document is too long, and too boring, and probably about clowns.',
+  PDF:  'The document is too long, and too boring, and probably about clowns.',
+  EXE:  'This program cannot be run in this version of FundOS.'
+};
+
+const $ = id => document.getElementById(id);
+const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+let selected = '';
+
+function records() { try { return JSON.parse(localStorage.getItem(FILES_KEY) || '[]'); } catch (e) { return []; } }
+function fmt(kb) { return kb >= 1024 ? (kb / 1024).toFixed(1) + ' MB' : (kb < 10 ? kb.toFixed(1) : Math.round(kb)) + ' KB'; }
+
+function render() {
+  const list = records();
+  if (!list.some(r => r.name === selected)) selected = '';
+  $('bOpen').disabled = $('bDel').disabled = !selected;
+  $('count').textContent = list.length + ' object(s)';
+  $('size').textContent = fmt(list.reduce((s, r) => s + r.kb, 0)) + ' total';
+  $('panel').innerHTML = list.length
+    ? '<table><thead><tr><th>Name</th><th>Size</th><th>Type</th><th>From</th></tr></thead><tbody>' + list.map(r =>
+        '<tr class="row' + (r.name === selected ? ' sel' : '') + '" data-n="' + esc(r.name) + '"><td><span class="ico">' + (ICONS[r.type] || '&#128196;') + '</span>' + esc(r.name) + '</td><td>' + fmt(r.kb) +
+        '</td><td>' + esc(TYPES[r.type] || r.type + ' File') + '</td><td>' + esc(r.from || '-') + '</td></tr>').join('') + '</tbody></table>'
+    : '<div class="empty">This folder is empty.<br>Everything you download lands here.</div>';
+}
+
+// ---------- Windows 98 popups ----------
+function box(title, text, buttons) {
+  const s = document.createElement('div'); s.className = 'shade';
+  s.innerHTML = '<div class="dlg raised"><div class="tb"></div><div class="bd"><span class="i">&#9888;&#65039;</span><span class="tx"></span></div><div class="ft"></div></div>';
+  s.querySelector('.tb').textContent = title; s.querySelector('.tx').textContent = text;
+  const key = e => { if (e.key === 'Escape') { e.preventDefault(); close(); } };
+  const close = () => { s.remove(); removeEventListener('keydown', key, true); };
+  buttons.forEach(([label, fn]) => {
+    const b = document.createElement('button'); b.className = 'raised'; b.textContent = label;
+    b.onclick = () => { close(); if (fn) fn(); };
+    s.querySelector('.ft').appendChild(b);
+  });
+  addEventListener('keydown', key, true);
+  document.body.appendChild(s); s.querySelector('button').focus();
+}
+
+// ---------- doing things ----------
+function openFile() {
+  const r = records().find(x => x.name === selected); if (!r) return;
+  const o = OPEN[r.name];
+  if (o) box(o[0], o[1], [['OK']]);
+  else box(r.name, BYTYPE[r.type] || 'Windows cannot open this file. No program is associated with .' + String(r.name).split('.').pop().toUpperCase() + ' files.', [['OK']]);
+}
+function deleteFile() {
+  if (!selected) return;
+  const name = selected;
+  box('Confirm File Delete', 'Are you sure you want to delete "' + name + '"?', [['Yes', () => {
+    localStorage.setItem(FILES_KEY, JSON.stringify(records().filter(r => r.name !== name)));
+    selected = ''; render();
+  }], ['No']]);
+}
+
+$('panel').addEventListener('click', e => { const tr = e.target.closest('tr.row'); selected = tr ? tr.dataset.n : ''; render(); });
+$('panel').addEventListener('dblclick', e => { if (e.target.closest('tr.row')) openFile(); });
+$('bOpen').addEventListener('click', openFile);
+$('bDel').addEventListener('click', deleteFile);
+$('bRef').addEventListener('click', render);
+addEventListener('keydown', e => {
+  if (document.querySelector('.shade')) return;
+  if (e.key === 'Enter') openFile(); else if (e.key === 'Delete') deleteFile();
+});
+// when another program (Kidnapster) adds a file, this window updates by itself
+addEventListener('storage', e => { if (e.key === FILES_KEY) render(); });
+addEventListener('focus', render);
+
+render();
+</script>
+</body>
+</html>
