@@ -33,10 +33,11 @@ const APPS = {
   'downloads':      { label: 'Downloads',      w: 660, h: 460 },
   'funamp':         { label: 'FunAmp',         w: 340, h: 560 },
   'recycle-bin':    { label: 'Recycle Bin',    w: 700, h: 420 },
+  'clown-mail':     { label: 'Clown Mail',     w: 820, h: 540 },
   'clown-explorer': { label: 'Clown Explorer', w: 820, h: 620 },
   'street':         { label: 'Main Street',    tab: true }
 };
-const LABELS = { 'chat': 'Chat', 'clown-mail': 'Clown Mail', 'games': 'Games', 'webcam': 'Webcam' };
+const LABELS = { 'chat': 'Chat', 'games': 'Games', 'webcam': 'Webcam' };
 
 const frames = {};   // open windows: name -> { el: the frame, btn: its taskbar button }
 let zTop = 100;

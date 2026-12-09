@@ -515,6 +515,11 @@ addEventListener('storage', e => {
   render(); updateTabs();
 });
 setInterval(tick, 250);
+// The first time Kidnapster opens, it mails you a welcome note (see programs/clown-mail/messages.js)
+try {
+  const mail = JSON.parse(localStorage.getItem('blacksite.mail') || '{}');
+  if (!mail['kidnapster-welcome']) { mail['kidnapster-welcome'] = { read: false }; localStorage.setItem('blacksite.mail', JSON.stringify(mail)); }
+} catch (e) {}
 setInterval(nextAd, 7000);          // a new banner every few seconds. Not all of them are ads.
 setInterval(() => { $('libs').textContent = 'Currently ' + (13400 + Math.floor(Math.random() * 60)).toLocaleString('en-US') + ' songs available in 13 libraries.'; }, 3000);
 </script>

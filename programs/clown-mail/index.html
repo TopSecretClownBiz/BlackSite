@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Clown Mail</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { display: flex; flex-direction: column; overflow: hidden; min-width: 560px; background: #c0c0c0; color: #000; font: 13px Tahoma, "MS Sans Serif", Arial, sans-serif; user-select: none; }
+  .raised  { border: 2px solid; border-color: #fff #404040 #404040 #fff; box-shadow: inset -1px -1px #808080, inset 1px 1px #dfdfdf; }
+  .sunken  { border: 2px solid; border-color: #808080 #fff #fff #808080; box-shadow: inset 1px 1px #404040; }
+  button { font: inherit; color: #000; background: #c0c0c0; cursor: pointer; padding: 4px 16px; font-size: 14px; }
+  button:active:not(:disabled) { border-color: #404040 #fff #fff #404040; box-shadow: inset 1px 1px #808080; padding: 5px 15px 3px 17px; }
+  button:disabled { color: #808080; text-shadow: 1px 1px #fff; cursor: default; }
+
+  .title-bar { background: linear-gradient(90deg, #0a246a, #a6caf0); color: #fff; font-weight: bold; font-size: 15px; padding: 3px 4px; display: flex; justify-content: space-between; align-items: center; }
+  .wc button { width: 22px; height: 20px; padding: 0; line-height: 14px; font-weight: bold; font-size: 12px; margin-left: 2px; }
+  .tools { padding: 6px 8px; display: flex; gap: 6px; }
+
+  .main { flex: 1; display: flex; gap: 6px; padding: 0 8px; min-height: 0; }
+  .folders { width: 130px; flex: none; background: #fff; padding: 4px 0; font-size: 14px; }
+  .folders div { padding: 3px 10px; cursor: default; }
+  .folders div.sel { background: #000080; color: #fff; }
+  .folders div.new { font-weight: bold; }
+  .right { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+  .list { flex: 0 0 38%; overflow: auto; background: #fff; min-height: 90px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th { position: sticky; top: 0; background: #c0c0c0; text-align: left; font-weight: normal; padding: 2px 8px; border: 1px solid; border-color: #fff #808080 #808080 #fff; white-space: nowrap; }
+  td { padding: 3px 8px; white-space: nowrap; max-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  tr.row.unread td { font-weight: bold; }
+  tr.row.sel td { background: #000080; color: #fff; }
+  .empty { padding: 20px 14px; color: #555; }
+
+  .read { flex: 1; overflow: auto; background: #fff; padding: 10px 14px; user-select: text; min-height: 80px; }
+  .hdr { font-size: 14px; line-height: 1.5; border-bottom: 1px solid #808080; padding-bottom: 6px; margin-bottom: 8px; }
+  .hdr b { display: inline-block; width: 64px; }
+  .att { margin-top: 8px; font-size: 14px; }
+  .att button { padding: 1px 10px; font-size: 13px; margin-left: 8px; }
+  pre { margin: 0; font: 14px/1.45 "Courier New", Courier, monospace; white-space: pre-wrap; word-wrap: break-word; }
+  .statusbar { display: flex; gap: 4px; padding: 6px 8px 8px; font-size: 13px; }
+  .statusbar div { padding: 2px 8px; border: 1px solid; border-color: #808080 #fff #fff #808080; white-space: nowrap; }
+  .statusbar .grow { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+</style>
+</head>
+<body>
+  <div class="title-bar">
+    <span>Clown Mail</span>
+    <span class="wc"><button class="raised" onclick="closeMe()" title="Close">X</button></span>
+  </div>
+  <div class="tools"><button class="raised" id="bAct" disabled>Delete</button></div>
+
+  <div class="main">
+    <div class="folders sunken" id="folders"></div>
+    <div class="right">
+      <div class="list sunken" id="list"></div>
+      <div class="read sunken" id="read"></div>
+    </div>
+  </div>
+
+  <div class="statusbar"><div id="count"></div><div class="grow" id="msg"></div></div>
+
+<script src="messages.js"></script>
+<script>
+// Close this program: inside a fundOS window it asks the desktop to close it; in its own tab it just closes the tab.
+function closeMe() { if (window.parent !== window) parent.postMessage({ fundos: 'close' }, '*'); else window.close(); }
+
+// ============================================================
+// CLOWN MAIL: a plain inbox. Receive only.
+// The messages themselves are in messages.js (that is the file to edit to write mail).
+// What the player has received, read, and deleted is saved in "blacksite.mail":
+//     { 'message-id': { read: false, deleted: false, t: when it arrived } }
+// Deleting just moves a message to the Deleted folder. Restore moves it back. Nothing is ever lost.
+// Saving an attachment adds the file to the Downloads folder ("blacksite.files").
+// ============================================================
+const MAIL_KEY = 'blacksite.mail', FILES_KEY = 'blacksite.files';
+const $ = id => document.getElementById(id);
+const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+let folder = 'inbox', selected = '';
+
+const load = key => { try { return JSON.parse(localStorage.getItem(key) || (key === MAIL_KEY ? '{}' : '[]')); } catch (e) { return key === MAIL_KEY ? {} : []; } };
+const state = () => load(MAIL_KEY);
+const save = s => localStorage.setItem(MAIL_KEY, JSON.stringify(s));
+const byId = id => MESSAGES.find(m => m.id === id);
+function fmt(kb) { return kb >= 1024 ? (kb / 1024).toFixed(1) + ' MB' : (kb < 10 ? kb.toFixed(1) : Math.round(kb)) + ' KB'; }
+function say(t) { $('msg').textContent = t; }
+
+// The starting messages arrive on the first visit. Mail delivered by other programs gets its arrival time stamped here.
+function normalize() {
+  const s = state(); let changed = false;
+  const starters = MESSAGES.filter(m => m.start);
+  starters.forEach((m, i) => { if (!s[m.id]) { s[m.id] = { read: false, t: Date.now() - (starters.length - i) * 1000 }; changed = true; } });
+  Object.keys(s).forEach(id => { if (!s[id].t) { s[id].t = Date.now(); changed = true; } });
+  if (changed) save(s);
+}
+
+function visible() {
+  const s = state();
+  return Object.keys(s).filter(id => byId(id) && !!s[id].deleted === (folder === 'deleted')).sort((a, b) => s[b].t - s[a].t);
+}
+
+function drawFolders() {
+  const s = state(), ids = Object.keys(s).filter(id => byId(id));
+  const unread = ids.filter(id => !s[id].deleted && !s[id].read).length, gone = ids.filter(id => s[id].deleted).length;
+  $('folders').innerHTML =
+    '<div data-f="inbox" class="' + (folder === 'inbox' ? 'sel ' : '') + (unread ? 'new' : '') + '">Inbox' + (unread ? ' (' + unread + ')' : '') + '</div>' +
+    '<div data-f="deleted" class="' + (folder === 'deleted' ? 'sel' : '') + '">Deleted' + (gone ? ' (' + gone + ')' : '') + '</div>';
+}
+
+function drawList() {
+  const s = state(), ids = visible();
+  if (!ids.includes(selected)) selected = '';
+  $('bAct').disabled = !selected;
+  $('bAct').textContent = folder === 'deleted' ? 'Restore' : 'Delete';
+  $('count').textContent = ids.length + ' message' + (ids.length === 1 ? '' : 's');
+  $('list').innerHTML = ids.length
+    ? '<table><thead><tr><th style="width:22%">From</th><th>Subject</th><th style="width:29%">Date</th></tr></thead><tbody>' + ids.map(id => {
+        const m = byId(id);
+        return '<tr class="row' + (s[id].read ? '' : ' unread') + (id === selected ? ' sel' : '') + '" data-id="' + id + '"><td>' + esc(m.from) + '</td><td>' + esc(m.subject) + '</td><td>' + esc(m.date) + '</td></tr>';
+      }).join('') + '</tbody></table>'
+    : '<div class="empty">' + (folder === 'deleted' ? 'Nothing deleted.' : 'No messages.') + '</div>';
+  drawRead();
+}
+
+function drawRead() {
+  const m = selected && byId(selected);
+  if (!m) { $('read').innerHTML = ''; return; }
+  const have = load(FILES_KEY);
+  $('read').innerHTML =
+    '<div class="hdr"><b>From:</b>' + esc(m.from) + ' &lt;' + esc(m.addr) + '&gt;<br><b>To:</b>NewUser_1989<br><b>Date:</b>' + esc(m.date) + '<br><b>Subject:</b>' + esc(m.subject) + '</div>' +
+    '<pre>' + esc(m.body) + '</pre>' +
+    (m.attach || []).map((a, i) => '<div class="att">Attached: ' + esc(a.name) + ' (' + fmt(a.kb) + ')' +
+      (have.some(r => r.name === a.name) ? ' <i>- in Downloads</i>' : '<button class="raised" data-att="' + i + '">Save</button>') + '</div>').join('');
+}
+
+// Selecting a row only changes its color. (Redrawing the whole list here would swallow clicks.)
+function select(id) {
+  selected = id;
+  const s = state();
+  if (s[id] && !s[id].read) { s[id].read = true; save(s); drawFolders(); }
+  document.querySelectorAll('tr.row').forEach(r => { r.classList.toggle('sel', r.dataset.id === id); if (r.dataset.id === id) r.classList.remove('unread'); });
+  $('bAct').disabled = !id;
+  drawRead();
+}
+
+$('folders').addEventListener('click', e => { const d = e.target.closest('[data-f]'); if (!d) return; folder = d.dataset.f; selected = ''; drawFolders(); drawList(); say(''); });
+$('list').addEventListener('click', e => { const tr = e.target.closest('tr.row'); if (tr) select(tr.dataset.id); });
+$('read').addEventListener('click', e => {
+  const b = e.target.closest('[data-att]'); if (!b) return;
+  const a = byId(selected).attach[+b.dataset.att], files = load(FILES_KEY);
+  if (!files.some(r => r.name === a.name)) { files.push({ name: a.name, kb: a.kb, type: a.type, from: 'Clown Mail' }); localStorage.setItem(FILES_KEY, JSON.stringify(files)); }
+  say('Saved ' + a.name + ' to Downloads.'); drawRead();
+});
+function act() {
+  if (!selected) return;
+  const s = state(); if (!s[selected]) return;
+  s[selected].deleted = folder !== 'deleted'; save(s);
+  say(folder === 'deleted' ? 'Message moved back to the Inbox.' : 'Message moved to Deleted.');
+  selected = ''; drawFolders(); drawList();
+}
+$('bAct').addEventListener('click', act);
+addEventListener('keydown', e => {
+  if (e.key === 'Delete') act();
+  else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    const ids = visible(); if (!ids.length) return; e.preventDefault();
+    const i = ids.indexOf(selected), n = e.key === 'ArrowDown' ? Math.min(ids.length - 1, i + 1) : Math.max(0, i < 0 ? 0 : i - 1);
+    select(ids[n]);
+  }
+});
+// when another program delivers mail or saves a file, this window updates by itself
+addEventListener('storage', e => { if (e.key === MAIL_KEY || e.key === FILES_KEY) { normalize(); drawFolders(); drawList(); } });
+addEventListener('focus', () => { normalize(); drawFolders(); drawList(); });
+
+normalize(); drawFolders(); drawList();
+</script>
+</body>
+</html>
