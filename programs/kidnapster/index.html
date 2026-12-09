@@ -506,6 +506,12 @@ addEventListener('storage', e => {
   if (e.key !== FILES_KEY) return;
   const have = saved();
   xfers = xfers.filter(t => t.state !== 'done' || have.includes(t.f.n));
+  // a file restored from the Recycle Bin comes back into the Library
+  have.forEach(name => {
+    if (xfers.some(t => t.f.n === name)) return;
+    const f = FILES.find(x => x.n === name) || Object.values(SECRETS).find(x => x.n === name);
+    if (f) xfers.push({ f, got: f.kb, state: 'done', wait: 0, speed: 0, peers: 0, modem: null });
+  });
   render(); updateTabs();
 });
 setInterval(tick, 250);

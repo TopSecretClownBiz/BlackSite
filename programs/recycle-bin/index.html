@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Recycle Bin</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { display: flex; flex-direction: column; overflow: hidden; min-width: 520px; background: #c0c0c0; color: #000; font: 13px Tahoma, "MS Sans Serif", Arial, sans-serif; }
+  .raised  { border: 2px solid; border-color: #fff #404040 #404040 #fff; box-shadow: inset -1px -1px #808080, inset 1px 1px #dfdfdf; }
+  .sunken  { border: 2px solid; border-color: #808080 #fff #fff #808080; box-shadow: inset 1px 1px #404040; }
+  button { font: inherit; color: #000; background: #c0c0c0; cursor: pointer; padding: 5px 14px; font-size: 14px; }
+  button:active:not(:disabled) { border-color: #404040 #fff #fff #404040; box-shadow: inset 1px 1px #808080; padding: 6px 13px 4px 15px; }
+  button:disabled { color: #808080; text-shadow: 1px 1px #fff; cursor: default; }
+
+  .title-bar { background: linear-gradient(90deg, #0a246a, #a6caf0); color: #fff; font-weight: bold; font-size: 15px; padding: 3px 4px; display: flex; justify-content: space-between; align-items: center; }
+  .wc button { width: 22px; height: 20px; padding: 0; line-height: 14px; font-weight: bold; font-size: 12px; margin-left: 2px; }
+  .tools { display: flex; gap: 6px; padding: 6px 8px; flex-wrap: wrap; }
+  .addr { display: flex; align-items: center; gap: 8px; padding: 0 8px 6px; }
+  .addr .path { flex: 1; background: #fff; padding: 3px 8px; font-size: 14px; }
+  .panel { flex: 1; margin: 0 8px; overflow: auto; background: #fff; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th { position: sticky; top: 0; background: #c0c0c0; text-align: left; font-weight: normal; padding: 2px 8px; border: 1px solid; border-color: #fff #808080 #808080 #fff; white-space: nowrap; }
+  td { padding: 3px 8px; white-space: nowrap; }
+  tr.row { cursor: default; }
+  tr.row.sel td { background: #000080; color: #fff; }
+  .ico { display: inline-block; width: 22px; text-align: center; margin-right: 4px; opacity: .75; }
+  .empty { padding: 28px 18px; line-height: 1.7; color: #333; }
+  .statusbar { display: flex; gap: 4px; padding: 6px 8px 8px; font-size: 13px; }
+  .statusbar div { padding: 2px 8px; border: 1px solid; border-color: #808080 #fff #fff #808080; white-space: nowrap; }
+  .statusbar .grow { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+
+  .shade { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 50; }
+  .dlg { width: 380px; background: #c0c0c0; }
+  .dlg .tb { background: linear-gradient(90deg, #0a246a, #a6caf0); color: #fff; font-weight: bold; padding: 3px 6px; }
+  .dlg .bd { padding: 16px 16px 8px; display: flex; gap: 14px; align-items: flex-start; font-size: 14px; line-height: 1.45; }
+  .dlg .bd .i { font-size: 30px; line-height: 1; }
+  .dlg .ft { text-align: center; padding: 8px 0 14px; }
+  .dlg .ft button { width: 84px; padding: 4px 8px; }
+</style>
+</head>
+<body>
+  <div class="title-bar">
+    <span>&#128465;&#65039; Recycle Bin</span>
+    <span class="wc"><button class="raised" onclick="closeMe()" title="Close">X</button></span>
+  </div>
+  <div class="tools">
+    <button class="raised" id="bRestore" disabled>Restore</button>
+    <button class="raised" id="bAll">Restore All</button>
+    <button class="raised" id="bEmpty">Empty Recycle Bin</button>
+  </div>
+  <div class="addr"><span>Address</span><div class="path sunken">C:\RECYCLED</div></div>
+  <div class="panel sunken" id="panel"></div>
+  <div class="statusbar"><div id="count">0 object(s)</div><div class="grow" id="msg"></div></div>
+
+<script>
+// Close this program: inside a fundOS window it asks the desktop to close it; in its own tab it just closes the tab.
+function closeMe() { if (window.parent !== window) parent.postMessage({ fundos: 'close' }, '*'); else window.close(); }
+
+// ============================================================
+// THE RECYCLE BIN (inside FundOS 89)
+// Deleted files land here (Downloads' Delete button sends them). Restore always works.
+// Nothing in here can be deleted for real, so a player can never throw away something the game needs.
+// The jokes for trying are in the three texts below.
+// ============================================================
+const FILES_KEY = 'blacksite.files';   // the Downloads folder
+const BIN_KEY   = 'blacksite.bin';     // the Recycle Bin
+
+const TEXT = {
+  emptyRefused: 'The Recycle Bin cannot be emptied. Something in here is still using it.',
+  emptyAlready: 'The Recycle Bin is already empty. It does not feel empty.',
+  cannotDelete: n => 'Cannot delete "' + n + '". It has already been deleted.',
+  cannotOpen:   'You cannot open files in the Recycle Bin. Restore the file first.'
+};
+const TYPES = { MP3: 'MP3 Audio', MIDI: 'MIDI Sequence', AVI: 'Video Clip', MPG: 'Video Clip', DOC: 'Document', PDF: 'PDF Document', TXT: 'Text Document', ZIP: 'Compressed Folder', JPG: 'JPEG Image', EXE: 'Application' };
+const ICONS = { MP3: '&#127925;', MIDI: '&#127925;', AVI: '&#127902;&#65039;', MPG: '&#127902;&#65039;', DOC: '&#128196;', PDF: '&#128196;', TXT: '&#128221;', ZIP: '&#128476;&#65039;', JPG: '&#128444;&#65039;', EXE: '&#9881;&#65039;' };
+
+const $ = id => document.getElementById(id);
+const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+let selected = '';
+const read = key => { try { return JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { return []; } };
+function fmt(kb) { return kb >= 1024 ? (kb / 1024).toFixed(1) + ' MB' : (kb < 10 ? kb.toFixed(1) : Math.round(kb)) + ' KB'; }
+
+function render() {
+  const list = read(BIN_KEY);
+  if (!list.some(r => r.name === selected)) selected = '';
+  $('bRestore').disabled = !selected;
+  $('bAll').disabled = !list.length;
+  $('count').textContent = list.length + ' object(s)';
+  $('panel').innerHTML = list.length
+    ? '<table><thead><tr><th>Name</th><th>Original Location</th><th>Size</th><th>Type</th></tr></thead><tbody>' + list.map(r =>
+        '<tr class="row' + (r.name === selected ? ' sel' : '') + '" data-n="' + esc(r.name) + '"><td><span class="ico">' + (ICONS[r.type] || '&#128196;') + '</span>' + esc(r.name) + '</td><td>' + esc(r.was || 'C:\\FUNDOS\\DOWNLOADS') +
+        '</td><td>' + fmt(r.kb) + '</td><td>' + esc(TYPES[r.type] || r.type + ' File') + '</td></tr>').join('') + '</tbody></table>'
+    : '<div class="empty">The Recycle Bin is empty.<br>For now.</div>';
+}
+
+// ---------- Windows 98 popups ----------
+function box(title, text) {
+  const s = document.createElement('div'); s.className = 'shade';
+  s.innerHTML = '<div class="dlg raised"><div class="tb"></div><div class="bd"><span class="i">&#9888;&#65039;</span><span class="tx"></span></div><div class="ft"><button class="raised">OK</button></div></div>';
+  s.querySelector('.tb').textContent = title; s.querySelector('.tx').textContent = text;
+  const key = e => { if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); close(); } };
+  const close = () => { s.remove(); removeEventListener('keydown', key, true); };
+  s.querySelector('button').onclick = close; addEventListener('keydown', key, true);
+  document.body.appendChild(s); s.querySelector('button').focus();
+}
+
+// ---------- restoring ----------
+function restore(names) {
+  const files = read(FILES_KEY), bin = read(BIN_KEY);
+  let n = 0;
+  names.forEach(name => {
+    const r = bin.find(x => x.name === name); if (!r) return;
+    if (!files.some(x => x.name === name)) { const { was, ...rest } = r; files.push(rest); n++; }   // already back (re-downloaded)? just clear it from the bin
+  });
+  localStorage.setItem(FILES_KEY, JSON.stringify(files));
+  localStorage.setItem(BIN_KEY, JSON.stringify(bin.filter(x => !names.includes(x.name))));
+  $('msg').textContent = 'Restored ' + names.length + ' file' + (names.length === 1 ? '' : 's') + ' to C:\\FUNDOS\\DOWNLOADS.';
+  selected = ''; render();
+}
+
+// Selecting a row only changes its color. (Redrawing the whole list here would swallow the second click of a double-click.)
+$('panel').addEventListener('click', e => {
+  const tr = e.target.closest('tr.row'); selected = tr ? tr.dataset.n : '';
+  document.querySelectorAll('tr.row').forEach(r => r.classList.toggle('sel', r === tr));
+  $('bRestore').disabled = !selected;
+});
+$('panel').addEventListener('dblclick', e => { if (e.target.closest('tr.row')) box('Recycle Bin', TEXT.cannotOpen); });
+$('bRestore').addEventListener('click', () => { if (selected) restore([selected]); });
+$('bAll').addEventListener('click', () => restore(read(BIN_KEY).map(r => r.name)));
+$('bEmpty').addEventListener('click', () => box('Empty Recycle Bin', read(BIN_KEY).length ? TEXT.emptyRefused : TEXT.emptyAlready));
+addEventListener('keydown', e => {
+  if (document.querySelector('.shade')) return;
+  if (e.key === 'Delete' && selected) box('Delete', TEXT.cannotDelete(selected));
+  else if (e.key === 'Enter' && selected) box('Recycle Bin', TEXT.cannotOpen);
+});
+// when Downloads sends something here, this window updates by itself
+addEventListener('storage', e => { if (e.key === BIN_KEY || e.key === FILES_KEY) render(); });
+addEventListener('focus', render);
+
+render();
+</script>
+</body>
+</html>

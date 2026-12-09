@@ -67,6 +67,7 @@ function closeMe() { if (window.parent !== window) parent.postMessage({ fundos: 
 // To change what a file does when opened, edit OPEN (one file) or BYTYPE (a whole kind of file).
 // ============================================================
 const FILES_KEY = 'blacksite.files';
+const BIN_KEY   = 'blacksite.bin';     // the Recycle Bin: deleted files wait here, and can always be restored
 
 const TYPES = { MP3: 'MP3 Audio', MIDI: 'MIDI Sequence', AVI: 'Video Clip', MPG: 'Video Clip', DOC: 'Document', PDF: 'PDF Document', TXT: 'Text Document', ZIP: 'Compressed Folder', JPG: 'JPEG Image', EXE: 'Application' };
 const ICONS = { MP3: '&#127925;', MIDI: '&#127925;', AVI: '&#127902;&#65039;', MPG: '&#127902;&#65039;', DOC: '&#128196;', PDF: '&#128196;', TXT: '&#128221;', ZIP: '&#128476;&#65039;', JPG: '&#128444;&#65039;', EXE: '&#9881;&#65039;' };
@@ -143,13 +144,24 @@ function openFile() {
 function deleteFile() {
   if (!selected) return;
   const name = selected;
-  box('Confirm File Delete', 'Are you sure you want to delete "' + name + '"?', [['Yes', () => {
+  box('Confirm File Delete', 'Are you sure you want to send "' + name + '" to the Recycle Bin?', [['Yes', () => {
+    const rec = records().find(r => r.name === name);
+    if (rec) {
+      let bin = []; try { bin = JSON.parse(localStorage.getItem(BIN_KEY) || '[]'); } catch (e) {}
+      if (!bin.some(x => x.name === name)) bin.push(Object.assign({}, rec, { was: 'C:\\FUNDOS\\DOWNLOADS' }));
+      localStorage.setItem(BIN_KEY, JSON.stringify(bin));        // into the bin first, so nothing is ever lost
+    }
     localStorage.setItem(FILES_KEY, JSON.stringify(records().filter(r => r.name !== name)));
     selected = ''; render();
   }], ['No']]);
 }
 
-$('panel').addEventListener('click', e => { const tr = e.target.closest('tr.row'); selected = tr ? tr.dataset.n : ''; render(); });
+// Selecting a row only changes its color. (Redrawing the whole list here would swallow the second click of a double-click.)
+$('panel').addEventListener('click', e => {
+  const tr = e.target.closest('tr.row'); selected = tr ? tr.dataset.n : '';
+  document.querySelectorAll('tr.row').forEach(r => r.classList.toggle('sel', r === tr));
+  $('bOpen').disabled = $('bDel').disabled = !selected;
+});
 $('panel').addEventListener('dblclick', e => { if (e.target.closest('tr.row')) openFile(); });
 $('bOpen').addEventListener('click', openFile);
 $('bDel').addEventListener('click', deleteFile);
