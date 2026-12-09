@@ -65,7 +65,8 @@ function openWindow(name) {
 
   const btn = document.createElement('button');
   btn.className = 'task-btn';
-  btn.textContent = app.label;
+  btn.innerHTML = '<img src="assets/icons/' + name + '.png" alt="" onerror="this.remove()"><span></span>';   // the program's icon, then its name
+  btn.querySelector('span').textContent = app.label;
   btn.onclick = () => taskClick(name);
   document.getElementById('taskbar').appendChild(btn);
 
@@ -133,3 +134,64 @@ function notInstalled(name) {
   document.body.appendChild(d);
   d.querySelector('button').focus();
 }
+
+
+// ============================================================
+// THE CLOCK (bottom right of the taskbar)
+// For now it shows the real time of day. When the game has its own clock (day, night, the moon),
+// change gameTime() to return that instead and the taskbar clock follows.
+// ============================================================
+function gameTime() { return new Date(); }
+
+function drawClock() {
+  const clock = document.getElementById('clock'); if (!clock) return;
+  const d = gameTime(), h = d.getHours(), m = String(d.getMinutes()).padStart(2, '0');
+  clock.textContent = ((h % 12) || 12) + ':' + m + ' ' + (h < 12 ? 'AM' : 'PM');
+}
+
+// ============================================================
+// THE MAIL BADGE
+// A red number on the Clown Mail icon shows how many unread messages are waiting.
+// When the number goes UP (new mail arrives from any program), the bulb horn honks.
+// ============================================================
+let lastUnread = null;
+
+function unreadCount() {
+  if (typeof MESSAGES === 'undefined') return 0;
+  let s = {};
+  try { s = JSON.parse(localStorage.getItem('blacksite.mail') || '{}'); } catch (e) {}
+  // the starting messages are already waiting on a brand new desktop, even before Clown Mail is opened
+  const starters = MESSAGES.filter(m => m.start); let changed = false;
+  starters.forEach((m, i) => { if (!s[m.id]) { s[m.id] = { read: false, t: Date.now() - (starters.length - i) * 1000 }; changed = true; } });
+  if (changed) { try { localStorage.setItem('blacksite.mail', JSON.stringify(s)); } catch (e) {} }
+  return Object.keys(s).filter(id => MESSAGES.some(m => m.id === id) && !s[id].deleted && !s[id].read).length;
+}
+
+function updateBadge() {
+  const img = document.querySelector('img[alt="Clown Mail"]'); if (!img) return;
+  const icon = img.closest('.icon');
+  let badge = icon.querySelector('.badge');
+  if (!badge) { badge = document.createElement('span'); badge.className = 'badge'; icon.appendChild(badge); }
+  const n = unreadCount();
+  badge.textContent = n > 99 ? '99+' : n;
+  badge.style.display = n ? 'flex' : 'none';
+  if (lastUnread !== null && n > lastUnread) {          // new mail! (not on the first check when the page loads)
+    badge.classList.remove('pop'); void badge.offsetWidth; badge.classList.add('pop');
+    try { const a = new Audio('assets/audio/bulb-horn-01.mp3'); a.volume = 0.6; a.play().catch(() => {}); } catch (e) {}
+  }
+  lastUnread = n;
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  // the clock
+  const clock = document.createElement('div'); clock.id = 'clock';
+  document.getElementById('taskbar').appendChild(clock);
+  drawClock(); setInterval(drawClock, 5000);
+  // the mail badge needs the list of messages, which lives with Clown Mail
+  const s = document.createElement('script');
+  s.src = 'programs/clown-mail/messages.js';
+  s.onload = () => { updateBadge(); setInterval(updateBadge, 3000); };
+  document.head.appendChild(s);
+});
+// mail changes made inside any window (reading, deleting, new mail) update the badge straight away
+addEventListener('storage', (e) => { if (e.key === 'blacksite.mail') updateBadge(); });
