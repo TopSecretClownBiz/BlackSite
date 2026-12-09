@@ -81,8 +81,8 @@ const OPEN = {
 };
 // What happens for any kind of file not listed above
 const BYTYPE = {
-  MP3:  'FunAmp is not installed yet. This song will have to wait.',
-  MIDI: 'FunAmp is not installed yet. This song will have to wait.',
+  MP3:  'This song file is damaged. There is no music inside it.',
+  MIDI: 'This song file is damaged. There is no music inside it.',
   AVI:  'There is no video player installed. The video is still playing somewhere, though.',
   MPG:  'There is no video player installed. The video is still playing somewhere, though.',
   ZIP:  'This compressed folder is corrupt. Something inside it is still wiggling.',
@@ -128,8 +128,14 @@ function box(title, text, buttons) {
 }
 
 // ---------- doing things ----------
+// Ask the desktop to open a program, and hand it something to do (here: play this song)
+function launch(app, data) {
+  if (window.parent !== window) parent.postMessage({ fundos: 'open', app, data }, '*');
+  else box('FundOS', 'Open this from the FundOS desktop, so FunAmp has somewhere to open.', [['OK']]);
+}
 function openFile() {
   const r = records().find(x => x.name === selected); if (!r) return;
+  if (r.file && /^(MP3|MIDI)$/.test(r.type)) { launch('funamp', { name: r.name }); return; }   // songs with real audio open in FunAmp
   const o = OPEN[r.name];
   if (o) box(o[0], o[1], [['OK']]);
   else box(r.name, BYTYPE[r.type] || 'Windows cannot open this file. No program is associated with .' + String(r.name).split('.').pop().toUpperCase() + ' files.', [['OK']]);

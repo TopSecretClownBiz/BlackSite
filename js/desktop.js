@@ -67,7 +67,8 @@ function openWindow(name) {
   btn.onclick = () => taskClick(name);
   document.getElementById('taskbar').appendChild(btn);
 
-  frames[name] = { el, btn };
+  frames[name] = { el, btn, loaded: false };
+  el.addEventListener('load', () => { if (frames[name]) frames[name].loaded = true; });
   bringToFront(name);
 }
 
@@ -101,8 +102,16 @@ function refreshTaskbar() {
 
 // A program asks to be closed (its X button sends this message)
 addEventListener('message', (e) => {
-  if (!e.data || e.data.fundos !== 'close') return;
-  for (const name in frames) if (frames[name].el.contentWindow === e.source) closeWindow(name);
+  const m = e.data; if (!m) return;
+  if (m.fundos === 'close') {
+    for (const name in frames) if (frames[name].el.contentWindow === e.source) closeWindow(name);
+  } else if (m.fundos === 'open') {
+    // One program asks for another to be opened, with a job to do (e.g. Downloads: "play this song in FunAmp")
+    openWindow(m.app);
+    const f = frames[m.app]; if (!f) return;
+    const send = () => f.el.contentWindow.postMessage({ fundos: 'launch', data: m.data }, '*');
+    if (f.loaded) send(); else f.el.addEventListener('load', send, { once: true });
+  }
 });
 
 // Clicking inside a window brings it to the front (clicks inside a frame do not reach this page, but focus does)

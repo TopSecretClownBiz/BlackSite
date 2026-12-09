@@ -177,6 +177,15 @@ const FILES = [
   { n: 'mom_dont_open_this.exe',                    kb: 13,    t: 'EXE',  u: 'xX_giggles_Xx',   sp: 'Dial-up', rate: 8,    peers: 1,  q: 1, br: '-',   len: '-',     k: 'program cursed' },
   { n: 'nothing_to_see_here.jpg',                   kb: 88,    t: 'JPG',  u: 'ringmaster_dave', sp: 'DSL',     rate: 40,   peers: 4,  q: 1, br: '-',   len: '-',     k: 'picture clown face' }
 ];
+// The real audio behind the fake songs, so FunAmp can play them. Paths start at the repo root.
+// For now they are all the test tones. Swap in real music later by changing a path here.
+const REAL = {
+  'calliope_midi_collection_vol3.mid':          'assets/audio/music/placeholder-calliope.mp3',
+  'sad_trombone_remix_(extended).mp3':          'assets/audio/music/placeholder-trombone.mp3',
+  'honk_if_u_love_clowns_dance_mix.mp3':        'assets/audio/music/placeholder-honk-stomp.mp3',
+  'carnival_laughter_loop_REAL.mp3':            'assets/audio/music/placeholder-calliope.mp3',
+  'entry_of_the_gladiators_calliope_remix.mp3': 'assets/audio/music/placeholder-calliope.mp3'
+};
 // The hidden file. Only shows up when you type its exact hash code (see Clown Explorer's guestbook).
 const SECRETS = {
   'HONK-66B': { n: 'containment_patch_HONK-66B.exe', kb: 13, t: 'EXE', u: 'Dr_Vance', sp: 'Dial-up', rate: 0.6, peers: 1, q: 3, br: '-', len: '-', k: '', secret: true }
@@ -374,7 +383,7 @@ $('q').addEventListener('keydown', e => { if (e.key === 'Enter') search(); });
 function sound(name) { try { const a = new Audio('../../assets/audio/' + name); a.play().catch(() => {}); return a; } catch (e) { return null; } }
 function records() { try { return JSON.parse(localStorage.getItem(FILES_KEY) || '[]'); } catch (e) { return []; } }
 function saved() { return records().filter(r => r.from === 'Kidnapster').map(r => r.name); }
-function saveDone(f) { try { const r = records(); if (!r.some(x => x.name === f.n)) { r.push({ name: f.n, kb: f.kb, type: f.t, from: 'Kidnapster' }); localStorage.setItem(FILES_KEY, JSON.stringify(r)); } } catch (e) {} }
+function saveDone(f) { try { const r = records(); if (!r.some(x => x.name === f.n)) { r.push({ name: f.n, kb: f.kb, type: f.t, from: 'Kidnapster', file: REAL[f.n] }); localStorage.setItem(FILES_KEY, JSON.stringify(r)); } } catch (e) {} }
 function updateTabs() {
   const active = xfers.filter(t => t.state !== 'done').length;
   $('tabX').innerHTML = '&#11015; Transfer' + (active ? ' (' + active + ')' : '');
@@ -479,6 +488,12 @@ $('cq').addEventListener('keydown', e => { if (e.key === 'Enter') sendChat(); })
 try {
   JSON.parse(localStorage.getItem(OLD_KEY) || '[]').forEach(n => { const f = FILES.find(x => x.n === n) || Object.values(SECRETS).find(x => x.n === n); if (f) saveDone(f); });
   localStorage.removeItem(OLD_KEY);
+} catch (e) {}
+// songs saved before this update get their audio attached
+try {
+  const r = records(); let changed = false;
+  r.forEach(x => { if (!x.file && REAL[x.name]) { x.file = REAL[x.name]; changed = true; } });
+  if (changed) localStorage.setItem(FILES_KEY, JSON.stringify(r));
 } catch (e) {}
 saved().forEach(name => {
   const f = FILES.find(x => x.n === name) || Object.values(SECRETS).find(x => x.n === name);

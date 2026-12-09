@@ -186,10 +186,12 @@ function drawList() {
   showKbps();
 }
 $('list').addEventListener('dblclick', e => { const d = e.target.closest('div[data-i]'); if (d) load(+d.dataset.i, true); });
-TRACKS.forEach((t, i) => {
-  const a = new Audio(); a.preload = 'metadata'; a.onloadedmetadata = () => { durs[i] = a.duration; drawList(); }; a.src = t.file;
-  fetch(t.file, { method: 'HEAD' }).then(r => { sizes[i] = +r.headers.get('content-length'); showKbps(); }).catch(() => {});   // file size, to work out the bitrate
-});
+// learn a track's length and file size (the size gives us the bitrate)
+function initTrack(i) {
+  const t = TRACKS[i], a = new Audio(); a.preload = 'metadata'; a.onloadedmetadata = () => { durs[i] = a.duration; drawList(); }; a.src = t.file;
+  fetch(t.file, { method: 'HEAD' }).then(r => { sizes[i] = +r.headers.get('content-length'); showKbps(); }).catch(() => {});
+}
+TRACKS.forEach((t, i) => initTrack(i));
 function showKbps() {
   const ok = loaded && sizes[cur] && isFinite(durs[cur]) && durs[cur] > 0;
   $('kbps').textContent = ok ? Math.round(sizes[cur] * 8 / durs[cur] / 1000) : '---';
@@ -215,7 +217,7 @@ function load(i, play) {
   $('mono').classList.toggle('off', !TRACKS[i].mono); $('stereo').classList.toggle('off', !!TRACKS[i].mono);
   if (play) startPlay(); else setState('STOP');
 }
-function startPlay() { ensureGraph(); const p = audio.play(); if (p) p.catch(() => {}); }
+function startPlay() { ensureGraph(); const p = audio.play(); if (p) p.catch(() => { setState('STOP'); say('Press PLAY to start.'); }); }
 function play() { if (!loaded) load(cur, true); else if (audio.paused) startPlay(); }
 function pause() { if (!loaded) return; if (audio.paused) startPlay(); else audio.pause(); }
 function stop() { if (!loaded) return; audio.pause(); audio.currentTime = 0; setState('STOP'); $('time').textContent = '00:00'; $('seek').value = 0; }
@@ -345,7 +347,30 @@ function drawVis() {
   requestAnimationFrame(drawVis);
 }
 
-buildEq(); drawList(); drawVis();
+// ---------- songs from the Downloads folder ----------
+// Every song in the shared file list (blacksite.files) that has real audio joins the playlist.
+const FILES_KEY = 'blacksite.files';
+const pretty = n => n.replace(/\.[^.]+$/, '').replace(/_/g, ' ');
+function syncDownloads() {
+  let recs = []; try { recs = JSON.parse(localStorage.getItem(FILES_KEY) || '[]'); } catch (e) {}
+  let added = false;
+  recs.filter(r => r.file && /^(MP3|MIDI)$/.test(r.type)).forEach(r => {
+    if (TRACKS.some(t => t.key === r.name)) return;
+    TRACKS.push({ key: r.name, title: pretty(r.name), artist: r.from || 'Downloads', file: '../../' + r.file, mono: true });   // mono: true because the test tones are mono
+    initTrack(TRACKS.length - 1); added = true;
+  });
+  if (added) drawList();
+}
+addEventListener('storage', e => { if (e.key === FILES_KEY) syncDownloads(); });
+// The desktop passes along "play this one" when you open a song from Downloads
+addEventListener('message', e => {
+  const d = e.data; if (!d || d.fundos !== 'launch' || !d.data) return;
+  syncDownloads();
+  const i = TRACKS.findIndex(t => t.key === d.data.name);
+  if (i >= 0) load(i, true); else say('That song is not in the library.');
+});
+
+syncDownloads(); buildEq(); drawList(); drawVis();
 if (!GRAPH_OK) $('eqNote').textContent = 'EQ + balance: website only';
 </script>
 </body>
