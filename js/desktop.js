@@ -31,10 +31,11 @@ document.addEventListener("DOMContentLoaded", () => {
 const APPS = {
   'kidnapster':     { label: 'Kidnapster',     w: 900, h: 700 },
   'downloads':      { label: 'Downloads',      w: 660, h: 460 },
+  'funamp':         { label: 'FunAmp',         w: 340, h: 560 },
   'clown-explorer': { label: 'Clown Explorer', w: 820, h: 620 },
   'street':         { label: 'Main Street',    tab: true }
 };
-const LABELS = { 'chat': 'Chat', 'clown-mail': 'Clown Mail', 'funamp': 'Funamp', 'games': 'Games', 'webcam': 'Webcam', 'recycle-bin': 'Recycle Bin' };
+const LABELS = { 'chat': 'Chat', 'clown-mail': 'Clown Mail', 'games': 'Games', 'webcam': 'Webcam', 'recycle-bin': 'Recycle Bin' };
 
 const frames = {};   // open windows: name -> { el: the frame, btn: its taskbar button }
 let zTop = 100;
@@ -50,7 +51,7 @@ function openWindow(name) {
   // each new window sits a little further up-left of the last one, still hugging the right side
   const n = Object.keys(frames).length;
   const right = 16 + n * 28, top = 16 + n * 28;
-  const w = Math.max(420, Math.min(app.w, innerWidth - 230 - right));   // leave room for the icons
+  const w = Math.max(300, Math.min(app.w, innerWidth - 230 - right));   // leave room for the icons
   const h = Math.max(300, Math.min(app.h, innerHeight - 50 - top - 8)); // leave room for the taskbar
 
   const el = document.createElement('iframe');

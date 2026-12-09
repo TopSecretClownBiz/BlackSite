@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>FunAmp</title>
+<style>
+  /* Skin colors live here. A skin is just a new set of these. */
+  :root {
+    --bar1: #d63a2f; --bar2: #fff1d0;          /* title bar stripes */
+    --bg: #3d2159;   --bg2: #1d0f2e;           /* panel color, page color */
+    --lcd: #050805;  --time: #39ff14;          /* display background, big clock */
+    --txt: #39ff14;  --marq: #8ec5f0;          /* list/info text, scrolling title */
+    --accent: #f7d23a; --hi: #7a5fa0; --edge: #14101a;
+    --cur: #3d2159;                            /* the playing row in the list */
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { display: flex; flex-direction: column; gap: 3px; overflow: hidden; min-width: 300px; background: var(--bg2); color: var(--txt); font: 12px "Courier New", Courier, monospace; user-select: none; }
+
+  .panel { background: var(--bg); border: 2px solid var(--edge); flex: none; }
+  .panel.hide { display: none; }
+  .bar { display: flex; justify-content: space-between; align-items: center; padding: 2px 4px; border-bottom: 2px solid var(--edge);
+    background: repeating-linear-gradient(90deg, var(--bar1) 0 12px, var(--bar2) 12px 24px); }
+  .bar .name { background: var(--edge); color: var(--accent); font-weight: bold; letter-spacing: 3px; padding: 0 8px; font-size: 11px; display: flex; align-items: center; gap: 5px; }
+  .bar .name img { width: 14px; height: 14px; image-rendering: pixelated; }
+  .bar .win { display: flex; gap: 3px; }
+  .bar button { background: #c0c0c0; border: 2px solid; border-color: #fff #404040 #404040 #fff; font: bold 10px "Courier New", monospace; cursor: pointer; padding: 0 5px; color: #000; }
+  .body { padding: 8px; }
+
+  .display { display: flex; gap: 8px; background: var(--lcd); border: 2px solid; border-color: var(--edge) var(--hi) var(--hi) var(--edge); padding: 6px 8px; }
+  .l { width: 104px; flex: none; }
+  .time { font: bold 30px/1 "Courier New", monospace; color: var(--time); text-shadow: 0 0 6px var(--time); letter-spacing: 1px; }
+  canvas { display: block; margin-top: 4px; background: #000; width: 96px; height: 24px; }
+  .r { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; }
+  .marq { background: rgba(255,255,255,0.05); color: var(--marq); padding: 2px 4px; font-size: 12px; white-space: pre; overflow: hidden; border: 1px solid rgba(255,255,255,0.12); }
+  .info { display: flex; flex-wrap: wrap; gap: 2px 8px; color: var(--txt); font-size: 11px; margin-top: 4px; }
+  .info .off { opacity: 0.3; } .info .state { color: var(--accent); font-weight: bold; margin-left: auto; }
+
+  input[type=range] { -webkit-appearance: none; appearance: none; height: 12px; background: var(--edge); border: 2px solid; border-color: var(--edge) var(--hi) var(--hi) var(--edge); margin: 0; cursor: pointer; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 12px; background: var(--bar1); border: 2px solid; border-color: rgba(255,255,255,.6) rgba(0,0,0,.6) rgba(0,0,0,.6) rgba(255,255,255,.6); }
+  input[type=range]::-moz-range-thumb { width: 10px; height: 8px; background: var(--bar1); border: 2px solid rgba(0,0,0,.6); border-radius: 0; }
+  .sl { display: flex; align-items: center; gap: 6px; margin: 8px 0 6px; color: var(--accent); font-size: 11px; }
+  .sl .vol { width: 92px; } .sl .bal { width: 52px; }
+  .sl .sp { flex: 1; }
+  .tg { background: var(--edge); color: #6b8a6b; border: 2px solid var(--hi); padding: 2px 5px; font: bold 11px "Courier New", monospace; cursor: pointer; }
+  .tg.on { color: var(--txt); border-color: var(--txt); text-shadow: 0 0 5px var(--txt); }
+  #seek { width: 100%; }
+  .row { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; }
+  .btns { display: flex; gap: 3px; }
+  .btns button { width: 38px; height: 28px; font: bold 12px "Courier New", monospace; color: var(--edge); cursor: pointer; border: 3px solid; }
+  .btns button:active { filter: brightness(0.85); transform: translateY(1px); }
+  .b-prev, .b-next { background: #3b6fd8; border-color: #9cbcf5 #1a3a8a #1a3a8a #9cbcf5; color: #fff !important; }
+  .b-play  { background: #2e9e6a; border-color: #8fe0b8 #145a38 #145a38 #8fe0b8; }
+  .b-pause { background: #f7d23a; border-color: #fff0a0 #9a7f00 #9a7f00 #fff0a0; }
+  .b-stop  { background: #d63a2f; border-color: #ff9a8c #7a1810 #7a1810 #ff9a8c; color: #fff !important; }
+  .toggles { display: flex; gap: 3px; }
+
+  /* equalizer */
+  .eqtop { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+  .eqtop select { background: var(--edge); color: var(--txt); border: 2px solid var(--hi); font: 11px "Courier New", monospace; padding: 1px 2px; max-width: 120px; }
+  .eqtop .note { color: var(--accent); font-size: 10px; margin-left: auto; text-align: right; }
+  .eqrow { display: flex; align-items: flex-start; gap: 2px; background: var(--lcd); border: 2px solid; border-color: var(--edge) var(--hi) var(--hi) var(--edge); padding: 6px 6px 4px; }
+  .scale { display: flex; flex-direction: column; justify-content: space-between; height: 62px; font-size: 9px; color: var(--txt); opacity: .7; margin-right: 2px; text-align: right; }
+  .band { display: flex; flex-direction: column; align-items: center; width: 24px; }
+  .band.pre { margin-right: 8px; }
+  .band label { font-size: 9px; color: var(--accent); margin-top: 3px; }
+  .vs { position: relative; width: 14px; height: 62px; background: #000; border: 1px solid var(--hi); cursor: ns-resize; touch-action: none; }
+  .vs::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--hi); }
+  .vs .fill { position: absolute; left: 3px; right: 3px; background: var(--txt); opacity: .55; }
+  .vs .thumb { position: absolute; left: -2px; right: -2px; height: 7px; margin-top: -3px; background: var(--bar1); border: 2px solid; border-color: rgba(255,255,255,.6) rgba(0,0,0,.6) rgba(0,0,0,.6) rgba(255,255,255,.6); }
+
+  /* playlist */
+  #pPl { flex: 1; display: flex; flex-direction: column; min-height: 70px; }
+  .list { flex: 1; overflow: auto; background: var(--lcd); margin: 6px 6px 0; border: 2px solid; border-color: var(--edge) var(--hi) var(--hi) var(--edge); }
+  .list div { display: flex; justify-content: space-between; gap: 8px; padding: 2px 6px; color: var(--txt); cursor: default; white-space: nowrap; }
+  .list div span:first-child { overflow: hidden; text-overflow: ellipsis; }
+  .list div:hover { background: rgba(255,255,255,.07); }
+  .list div.cur { background: var(--cur); color: #fff1d0; }
+  .foot { padding: 4px 8px 6px; color: var(--hi); font-size: 11px; display: flex; justify-content: space-between; }
+</style>
+</head>
+<body>
+
+  <div class="panel" id="pMain">
+    <div class="bar">
+      <span class="name"><img src="../../assets/icons/funamp.png" alt="">FUNAMP</span>
+      <span class="win"><button id="bSkin" title="Change skin">SKIN</button><button onclick="closeMe()" title="Close">X</button></span>
+    </div>
+    <div class="body">
+      <div class="display">
+        <div class="l"><div class="time" id="time">00:00</div><canvas id="vis" width="96" height="24"></canvas></div>
+        <div class="r">
+          <div class="marq" id="marq">FunAmp. It really whips.</div>
+          <div class="info"><span><b id="kbps">---</b> kbps</span><span><b id="khz">44</b> kHz</span><span id="mono" class="off">MONO</span><span id="stereo">STEREO</span><span class="state" id="state">STOP</span></div>
+        </div>
+      </div>
+      <div class="sl">
+        VOL <input type="range" class="vol" id="vol" min="0" max="100" value="80" title="Volume">
+        BAL <input type="range" class="bal" id="bal" min="-100" max="100" value="0" title="Balance (double-click to center)">
+        <span class="sp"></span>
+        <button class="tg on" id="bEq" title="Show / hide equalizer">EQ</button><button class="tg on" id="bPl" title="Show / hide playlist">PL</button>
+      </div>
+      <input type="range" id="seek" min="0" max="1000" value="0" title="Seek">
+      <div class="row">
+        <div class="btns">
+          <button class="b-prev" id="bPrev" title="Previous">|&#9664;</button>
+          <button class="b-play" id="bPlay" title="Play">&#9654;</button>
+          <button class="b-pause" id="bPause" title="Pause">&#10074;&#10074;</button>
+          <button class="b-stop" id="bStop" title="Stop">&#9632;</button>
+          <button class="b-next" id="bNext" title="Next">&#9654;|</button>
+        </div>
+        <div class="toggles"><button class="tg" id="bShuf" title="Shuffle">SHUF</button><button class="tg" id="bRep" title="Repeat">REP</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel" id="pEq">
+    <div class="bar"><span class="name">FUNAMP EQUALIZER</span></div>
+    <div class="body">
+      <div class="eqtop">
+        <button class="tg on" id="eqOn" title="Equalizer on / off">ON</button>
+        <select id="eqPre" title="Presets"></select>
+        <span class="note" id="eqNote"></span>
+      </div>
+      <div class="eqrow" id="eqRow"></div>
+    </div>
+  </div>
+
+  <div class="panel" id="pPl">
+    <div class="bar"><span class="name">FUNAMP PLAYLIST</span></div>
+    <div class="list" id="list"></div>
+    <div class="foot"><span id="foot"></span><span>Space = play/pause</span></div>
+  </div>
+
+<script>
+// Close this program: inside a fundOS window it asks the desktop to close it; in its own tab it just closes the tab.
+function closeMe() { if (window.parent !== window) parent.postMessage({ fundos: 'close' }, '*'); else window.close(); }
+
+// ============================================================
+// FUNAMP, chunk 2: classic layout, equalizer, balance, skins.
+// To add a song: drop the file in assets/audio/music/ and add a line here.
+//   mono: true  marks a one-channel file (lights the MONO lamp).
+// (These three are placeholder test tones. Replace them with the real music.)
+// ============================================================
+const TRACKS = [
+  { title: 'Placeholder Calliope',   artist: 'FunAmp Test Tones', file: '../../assets/audio/music/placeholder-calliope.mp3', mono: true },
+  { title: 'Sad Trombone (test)',    artist: 'FunAmp Test Tones', file: '../../assets/audio/music/placeholder-trombone.mp3', mono: true },
+  { title: 'Honk Stomp (test)',      artist: 'FunAmp Test Tones', file: '../../assets/audio/music/placeholder-honk-stomp.mp3', mono: true }
+];
+
+// Skins: each one just changes the colors in :root (see the top of this file). Add your own the same way.
+const SKINS = {
+  'Big Top':      {},   // the default: nothing to change
+  'Graveyard':    { '--bar1': '#2a2a2a', '--bar2': '#8f8a99', '--bg': '#3a3d3a', '--bg2': '#181a18', '--lcd': '#000000', '--time': '#cfe8cf', '--txt': '#a8d8a8', '--marq': '#b0b0b0', '--accent': '#d8d8a0', '--hi': '#6f726f', '--edge': '#0a0a0a', '--cur': '#555a55' },
+  'Toxic Waste':  { '--bar1': '#14101a', '--bar2': '#39ff14', '--bg': '#12261a', '--bg2': '#07120b', '--lcd': '#000000', '--time': '#b8ff00', '--txt': '#39ff14', '--marq': '#00ffaa', '--accent': '#ff2bd6', '--hi': '#2e7a4f', '--cur': '#1f4a30' },
+  'Cotton Candy': { '--bar1': '#f08ab0', '--bar2': '#fff1d0', '--bg': '#6a5fb8', '--bg2': '#2a2450', '--lcd': '#0a0a1a', '--time': '#7df9ff', '--txt': '#7df9ff', '--marq': '#f08ab0', '--accent': '#ffe066', '--hi': '#b8a8ff', '--edge': '#1a1640', '--cur': '#4a3f98' }
+};
+
+// Equalizer presets: [preamp, 60, 170, 310, 600, 1K, 3K, 6K, 12K, 14K, 16K] in dB (-12 to +12)
+const EQ_FREQ = [60, 170, 310, 600, 1000, 3000, 6000, 12000, 14000, 16000];
+const EQ_LABEL = ['60', '170', '310', '600', '1K', '3K', '6K', '12K', '14K', '16K'];
+const PRESETS = {
+  'Flat':          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  'Rock':          [0, 7, 5, 3, 1, -1, -1, 2, 5, 6, 7],
+  'Pop':           [0, -1, 3, 5, 6, 4, 0, -1, -1, 0, 0],
+  'Bass Boost':    [-3, 10, 8, 5, 2, 0, 0, 0, 0, 0, 0],
+  'Treble Boost':  [-3, 0, 0, 0, 0, 0, 2, 5, 8, 10, 11],
+  'Clown Techno':  [-4, 9, 7, 0, -3, -3, 0, 4, 7, 9, 10],
+  'Phone Booth':   [0, -12, -9, 0, 6, 8, 6, 0, -9, -12, -12]
+};
+
+const $ = id => document.getElementById(id);
+const audio = new Audio(); audio.preload = 'metadata';
+const durs = [], sizes = [];      // track lengths and file sizes, filled in as the browser reads each file
+let cur = 0, loaded = false, shuffle = false, repeat = false, dragging = false, errored = false;
+const mmss = s => (isFinite(s) ? Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0') : '--:--');
+const label = i => (i + 1) + '. ' + TRACKS[i].artist + ' - ' + TRACKS[i].title;
+const say = t => setMarquee(t);
+
+// ---------- playlist ----------
+function drawList() {
+  $('list').innerHTML = TRACKS.map((t, i) => '<div data-i="' + i + '" class="' + (i === cur ? 'cur' : '') + '"><span>' + (i + 1) + '. ' + t.artist + ' - ' + t.title + '</span><span>' + mmss(durs[i]) + '</span></div>').join('');
+  const known = TRACKS.every((t, i) => isFinite(durs[i]));
+  $('foot').textContent = (loaded ? mmss(isFinite(durs[cur]) ? durs[cur] : NaN) + ' / ' : '') + (known ? mmss(durs.reduce((a, b) => a + b, 0)) : '--:--') + '  (' + TRACKS.length + ' track' + (TRACKS.length === 1 ? '' : 's') + ')';
+  showKbps();
+}
+$('list').addEventListener('dblclick', e => { const d = e.target.closest('div[data-i]'); if (d) load(+d.dataset.i, true); });
+TRACKS.forEach((t, i) => {
+  const a = new Audio(); a.preload = 'metadata'; a.onloadedmetadata = () => { durs[i] = a.duration; drawList(); }; a.src = t.file;
+  fetch(t.file, { method: 'HEAD' }).then(r => { sizes[i] = +r.headers.get('content-length'); showKbps(); }).catch(() => {});   // file size, to work out the bitrate
+});
+function showKbps() {
+  const ok = loaded && sizes[cur] && isFinite(durs[cur]) && durs[cur] > 0;
+  $('kbps').textContent = ok ? Math.round(sizes[cur] * 8 / durs[cur] / 1000) : '---';
+}
+
+// ---------- scrolling title ----------
+let mq = '', mqPos = 0;
+function setMarquee(text) { mq = text; mqPos = 0; drawMarquee(); }
+function drawMarquee() {
+  const W = 22;
+  if (mq.length <= W) { $('marq').textContent = mq; return; }
+  const s = mq + '   ***   ';
+  $('marq').textContent = (s + s).substr(mqPos % s.length, W);
+}
+setInterval(() => { mqPos++; drawMarquee(); }, 200);
+
+// ---------- playing ----------
+function setState(s) { $('state').textContent = s; }
+function load(i, play) {
+  cur = i; errored = false; loaded = true;
+  audio.src = TRACKS[i].file;
+  setMarquee(label(i)); drawList();
+  $('mono').classList.toggle('off', !TRACKS[i].mono); $('stereo').classList.toggle('off', !!TRACKS[i].mono);
+  if (play) startPlay(); else setState('STOP');
+}
+function startPlay() { ensureGraph(); const p = audio.play(); if (p) p.catch(() => {}); }
+function play() { if (!loaded) load(cur, true); else if (audio.paused) startPlay(); }
+function pause() { if (!loaded) return; if (audio.paused) startPlay(); else audio.pause(); }
+function stop() { if (!loaded) return; audio.pause(); audio.currentTime = 0; setState('STOP'); $('time').textContent = '00:00'; $('seek').value = 0; }
+function next(auto) {
+  let n;
+  if (shuffle && TRACKS.length > 1) { do { n = Math.floor(Math.random() * TRACKS.length); } while (n === cur); }
+  else n = cur + 1;
+  if (n >= TRACKS.length) { if (repeat || !auto) n = 0; else { stop(); return; } }
+  load(n, true);
+}
+function prev() { if (loaded && audio.currentTime > 3) { audio.currentTime = 0; return; } load((cur - 1 + TRACKS.length) % TRACKS.length, true); }
+
+audio.addEventListener('play',  () => setState('PLAY'));
+audio.addEventListener('pause', () => { if (loaded && audio.currentTime > 0 && !audio.ended && !errored) setState('PAUSE'); });
+audio.addEventListener('ended', () => next(true));
+audio.addEventListener('error', () => { errored = true; setState('ERROR'); say('Cannot play: ' + TRACKS[cur].title + ' (file not found)'); });
+audio.addEventListener('timeupdate', () => {
+  $('time').textContent = mmss(audio.currentTime).padStart(5, '0');
+  if (!dragging && audio.duration) $('seek').value = Math.round(audio.currentTime / audio.duration * 1000);
+});
+
+// ---------- buttons, volume, balance ----------
+$('bPlay').onclick = play; $('bPause').onclick = pause; $('bStop').onclick = stop;
+$('bNext').onclick = () => next(false); $('bPrev').onclick = prev;
+$('bShuf').onclick = () => { shuffle = !shuffle; $('bShuf').classList.toggle('on', shuffle); };
+$('bRep').onclick  = () => { repeat = !repeat;  $('bRep').classList.toggle('on', repeat); };
+$('bEq').onclick = () => { $('pEq').classList.toggle('hide'); $('bEq').classList.toggle('on', !$('pEq').classList.contains('hide')); };
+$('bPl').onclick = () => { $('pPl').classList.toggle('hide'); $('bPl').classList.toggle('on', !$('pPl').classList.contains('hide')); };
+$('seek').addEventListener('input', () => { dragging = true; if (audio.duration) audio.currentTime = $('seek').value / 1000 * audio.duration; });
+$('seek').addEventListener('change', () => { dragging = false; });
+function setVol(v) { v = Math.max(0, Math.min(100, v)); audio.volume = v / 100; $('vol').value = v; try { localStorage.setItem('blacksite.funamp.volume', v); } catch (e) {} }
+$('vol').addEventListener('input', () => setVol(+$('vol').value));
+try { const v = localStorage.getItem('blacksite.funamp.volume'); setVol(v === null ? 80 : +v); } catch (e) { setVol(80); }
+function setBal(v) { $('bal').value = v; if (pan) pan.pan.value = v / 100; else if (v !== 0) needWebsite(); }
+$('bal').addEventListener('input', () => setBal(+$('bal').value));
+$('bal').addEventListener('dblclick', () => setBal(0));
+addEventListener('keydown', e => {
+  if (e.key === ' ') { e.preventDefault(); if (!loaded) play(); else pause(); }
+  else if (e.key === 'ArrowRight' && loaded) audio.currentTime = Math.min(audio.duration || 0, audio.currentTime + 5);
+  else if (e.key === 'ArrowLeft'  && loaded) audio.currentTime = Math.max(0, audio.currentTime - 5);
+  else if (e.key === 'ArrowUp')   { e.preventDefault(); setVol(+$('vol').value + 5); }
+  else if (e.key === 'ArrowDown') { e.preventDefault(); setVol(+$('vol').value - 5); }
+});
+
+// ---------- the audio chain: preamp -> 10 EQ filters -> balance -> bars -> speakers ----------
+// This only works when the page is served from a website (or the real site). Opened straight from a file on
+// your computer, browsers mute audio that goes through filters, so the chain is skipped and the music still plays.
+const GRAPH_OK = /^https?:$/.test(location.protocol);
+let ac = null, an = null, bins = null, pre = null, filters = null, pan = null, noteShown = false;
+function needWebsite() {
+  $('eqNote').textContent = 'EQ + balance: website only';
+  if (!noteShown) { noteShown = true; say('EQ and balance only work on the website, not from a local file.'); }
+}
+function ensureGraph() {
+  if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
+  if (!GRAPH_OK) return;
+  try {
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    const src = ac.createMediaElementSource(audio);
+    pre = ac.createGain();
+    filters = EQ_FREQ.map((f, i) => { const b = ac.createBiquadFilter(); b.type = i === 0 ? 'lowshelf' : i === 9 ? 'highshelf' : 'peaking'; b.frequency.value = f; b.Q.value = 1.1; return b; });
+    pan = ac.createStereoPanner();
+    an = ac.createAnalyser(); an.fftSize = 64; an.smoothingTimeConstant = 0.7; bins = new Uint8Array(an.frequencyBinCount);
+    let node = src.connect(pre); filters.forEach(f => { node = node.connect(f); });
+    node.connect(pan).connect(an).connect(ac.destination);
+    applyEq(); pan.pan.value = +$('bal').value / 100;
+  } catch (e) { ac = an = pre = filters = pan = null; }
+}
+
+// ---------- equalizer ----------
+let eqOn = true; const eqVals = new Array(11).fill(0);   // [0] = preamp, [1..10] = the bands
+function applyEq() {
+  if (!filters) return;
+  pre.gain.value = eqOn ? Math.pow(10, eqVals[0] / 20) : 1;
+  filters.forEach((f, i) => { f.gain.value = eqOn ? eqVals[i + 1] : 0; });
+}
+function paintSlider(i) {
+  const el = document.querySelector('.vs[data-i="' + i + '"]'), v = eqVals[i], pct = (1 - (v + 12) / 24) * 100;
+  el.querySelector('.thumb').style.top = pct + '%';
+  const f = el.querySelector('.fill'); f.style.top = Math.min(50, pct) + '%'; f.style.height = Math.abs(pct - 50) + '%';
+}
+function setEq(i, v) { eqVals[i] = Math.max(-12, Math.min(12, v)); paintSlider(i); applyEq(); if (!GRAPH_OK) needWebsite(); }
+function buildEq() {
+  const row = $('eqRow');
+  row.innerHTML = '<div class="scale"><span>+12</span><span>0</span><span>-12</span></div>' +
+    [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(i => '<div class="band' + (i === 0 ? ' pre' : '') + '"><div class="vs" data-i="' + i + '"><div class="fill"></div><div class="thumb"></div></div><label>' + (i === 0 ? 'PRE' : EQ_LABEL[i - 1]) + '</label></div>').join('');
+  row.querySelectorAll('.vs').forEach(el => {
+    const i = +el.dataset.i;
+    const move = e => { const r = el.getBoundingClientRect(); const t = 1 - (e.clientY - r.top) / r.height; setEq(i, Math.round((Math.max(0, Math.min(1, t)) * 24 - 12) * 2) / 2); $('eqPre').value = ''; };
+    el.addEventListener('pointerdown', e => { el.setPointerCapture(e.pointerId); move(e); el.onpointermove = move; });
+    el.addEventListener('pointerup', () => { el.onpointermove = null; });
+    el.addEventListener('dblclick', () => setEq(i, 0));
+    paintSlider(i);
+  });
+  $('eqPre').innerHTML = '<option value="">Presets...</option>' + Object.keys(PRESETS).map(n => '<option>' + n + '</option>').join('');
+}
+$('eqPre').addEventListener('change', () => { const p = PRESETS[$('eqPre').value]; if (p) p.forEach((v, i) => setEq(i, v)); });
+$('eqOn').onclick = () => { eqOn = !eqOn; $('eqOn').classList.toggle('on', eqOn); applyEq(); };
+
+// ---------- skins ----------
+const skinNames = Object.keys(SKINS); let skinI = 0;
+function setSkin(i) {
+  skinI = i; const root = document.documentElement.style;
+  Object.keys(SKINS['Graveyard']).forEach(k => root.removeProperty(k));         // reset every color first
+  Object.entries(SKINS[skinNames[i]]).forEach(([k, v]) => root.setProperty(k, v));
+  try { localStorage.setItem('blacksite.funamp.skin', i); } catch (e) {}
+}
+$('bSkin').onclick = () => { setSkin((skinI + 1) % skinNames.length); say('Skin: ' + skinNames[skinI]); };
+try { const s = +localStorage.getItem('blacksite.funamp.skin'); if (s > 0 && s < skinNames.length) setSkin(s); } catch (e) {}
+
+// ---------- the bouncing bars ----------
+const vc = $('vis').getContext('2d'), BARS = 16, level = new Array(BARS).fill(0);
+function drawVis() {
+  const playing = !audio.paused && !audio.ended && loaded && !errored;
+  let real = false;
+  if (playing && an) { an.getByteFrequencyData(bins); real = bins.some(v => v > 0); }
+  for (let i = 0; i < BARS; i++) {
+    let target = 0;
+    if (playing) target = real ? bins[Math.min(bins.length - 1, i)] / 255 : Math.random() * (1 - i / (BARS * 1.4));   // no real signal (opened from a local file)? fake it
+    level[i] += (target - level[i]) * (target > level[i] ? 0.6 : 0.25);
+  }
+  vc.clearRect(0, 0, 96, 24);
+  for (let i = 0; i < BARS; i++) {
+    const h = Math.round(level[i] * 24);
+    for (let y = 0; y < h; y += 3) { vc.fillStyle = y > 17 ? '#d63a2f' : y > 10 ? '#f7d23a' : '#39ff14'; vc.fillRect(i * 6, 24 - y - 2, 5, 2); }
+  }
+  requestAnimationFrame(drawVis);
+}
+
+buildEq(); drawList(); drawVis();
+if (!GRAPH_OK) $('eqNote').textContent = 'EQ + balance: website only';
+</script>
+</body>
+</html>
