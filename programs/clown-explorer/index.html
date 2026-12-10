@@ -1,124 +1,375 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Chat</title>
-<style>
-  * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; }
-  body { display: flex; flex-direction: column; overflow: hidden; min-width: 360px; background: #c0c0c0; color: #000; font: 13px Tahoma, "MS Sans Serif", Arial, sans-serif; }
-  .raised  { border: 2px solid; border-color: #fff #404040 #404040 #fff; box-shadow: inset -1px -1px #808080, inset 1px 1px #dfdfdf; }
-  .sunken  { border: 2px solid; border-color: #808080 #fff #fff #808080; box-shadow: inset 1px 1px #404040; }
-  button { font: inherit; color: #000; background: #c0c0c0; cursor: pointer; padding: 4px 16px; font-size: 14px; }
-  button:active:not(:disabled) { border-color: #404040 #fff #fff #404040; box-shadow: inset 1px 1px #808080; padding: 5px 15px 3px 17px; }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bozosoft ClownExplorer 4.0</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
 
-  .title-bar { background: linear-gradient(90deg, #0a246a, #a6caf0); color: #fff; font-weight: bold; font-size: 15px; padding: 3px 4px; display: flex; justify-content: space-between; align-items: center; }
-  .wc button { width: 22px; height: 20px; padding: 0; line-height: 14px; font-weight: bold; font-size: 12px; margin-left: 2px; }
-  .who { padding: 6px 10px; font-size: 14px; display: flex; align-items: center; gap: 8px; }
-  .dot { width: 11px; height: 11px; border-radius: 50%; border: 1px solid #000; background: #1ec41e; }
-  .dot.off { background: #e02020; }
-  .log { flex: 1; margin: 0 8px; overflow: auto; background: #fff; padding: 8px 10px; font: 14px/1.5 "Courier New", Courier, monospace; user-select: text; }
-  .log div { padding: 1px 0; }
-  .log .them b { color: #a00000; } .log .me b { color: #0000a0; } .log .sys { color: #808080; font-style: italic; }
-  .typing { height: 20px; margin: 2px 10px 0; font-size: 12px; color: #555; }
-  .send { display: flex; gap: 6px; padding: 4px 8px 8px; }
-  .send input { flex: 1; background: #fff; padding: 5px 8px; font: 14px "Courier New", monospace; outline: none; }
-  .send button { width: 80px; }
-</style>
+    body {
+      margin: 0;
+      padding: 0;
+      background: #000;
+      font-family: "Courier New", Courier, monospace;
+      color: #00ff00;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .title-bar {
+      background: linear-gradient(90deg, #008000, #00ff00);
+      color: #000;
+      font-weight: bold;
+      padding: 4px 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid #000;
+      font-size: 14px;
+    }
+
+    .window-controls button {
+      background: #c0c0c0;
+      border: 2px outset #fff;
+      font-weight: bold;
+      cursor: pointer;
+      padding: 0 6px;
+      margin-left: 2px;
+    }
+
+    .menu-bar {
+      background: #111;
+      border-bottom: 1px solid #00ff00;
+      padding: 3px 8px;
+      font-size: 13px;
+      display: flex;
+      gap: 15px;
+    }
+
+    .menu-bar span {
+      cursor: pointer;
+    }
+
+    .menu-bar span:hover {
+      background: #00ff00;
+      color: #000;
+    }
+
+    .nav-bar {
+      background: #1a1a1a;
+      border-bottom: 1px solid #00ff00;
+      padding: 5px 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .nav-btn {
+      background: #000;
+      color: #00ff00;
+      border: 1px solid #00ff00;
+      padding: 3px 8px;
+      font-family: inherit;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .nav-btn:hover {
+      background: #00ff00;
+      color: #000;
+    }
+
+    .address-label {
+      font-size: 12px;
+      margin-left: 4px;
+    }
+
+    #url-input {
+      flex: 1;
+      min-width: 180px;
+      background: #000;
+      color: #00ff00;
+      border: 1px inset #00ff00;
+      padding: 4px 6px;
+      font-family: inherit;
+      font-size: 13px;
+    }
+
+    .bookmarks-bar {
+      background: #0d0d0d;
+      border-bottom: 2px solid #00ff00;
+      padding: 4px 8px;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .bookmark-link {
+      color: #ffff00;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+
+    .bookmark-link:hover {
+      background: #ffff00;
+      color: #000;
+    }
+
+    #viewport {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      background: #050510;
+    }
+
+    .retro-page {
+      max-width: 760px;
+      margin: 0 auto;
+      background: #000022;
+      border: 3px ridge #ff00ff;
+      padding: 20px;
+      color: #ffffff;
+      font-family: "Times New Roman", Times, serif;
+    }
+
+    .retro-header {
+      text-align: center;
+      border-bottom: 2px dashed #00ffff;
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+    }
+
+    .retro-header h1 {
+      color: #ffff00;
+      margin: 0 0 6px 0;
+      text-shadow: 2px 2px #ff0000;
+    }
+
+    .marquee-box {
+      background: #ff0000;
+      color: #ffff00;
+      font-family: "Courier New", monospace;
+      font-weight: bold;
+      padding: 4px;
+      margin-bottom: 15px;
+      border: 1px solid #ffff00;
+    }
+
+    .guestbook-entry {
+      background: #0a0a2e;
+      border: 1px solid #00ffff;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+
+    .entry-meta {
+      color: #00ff00;
+      font-family: "Courier New", monospace;
+      font-size: 13px;
+      margin-bottom: 6px;
+      border-bottom: 1px solid #333366;
+      padding-bottom: 4px;
+    }
+
+    .secret-code {
+      background: #000;
+      color: #ff3333;
+      border: 1px dashed #ff3333;
+      padding: 2px 6px;
+      font-family: "Courier New", monospace;
+      font-weight: bold;
+    }
+
+    .counter-box {
+      text-align: center;
+      margin-top: 20px;
+      font-family: "Courier New", monospace;
+      font-size: 13px;
+      color: #00ffff;
+    }
+
+    .counter-digits {
+      background: #000;
+      color: #00ff00;
+      border: 2px inset #666;
+      padding: 3px 8px;
+      letter-spacing: 3px;
+      font-weight: bold;
+    }
+
+    .status-bar {
+      background: #111;
+      border-top: 1px solid #00ff00;
+      padding: 3px 8px;
+      font-size: 12px;
+      display: flex;
+      justify-content: space-between;
+    }
+  </style>
 </head>
 <body>
+
   <div class="title-bar">
-    <span>Chat</span>
-    <span class="wc"><button class="raised" onclick="closeMe()" title="Close">X</button></span>
-  </div>
-  <div class="who"><span class="dot" id="dot"></span><span id="who"></span></div>
-  <div class="log sunken" id="log"></div>
-  <div class="typing" id="typing"></div>
-  <div class="send">
-    <input id="box" class="sunken" type="text" placeholder="type a message and press Enter" autocomplete="off" spellcheck="false" autofocus />
-    <button class="raised" id="send">Send</button>
+    <span>Bozosoft ClownExplorer 4.0 - [NODE 66-B INTRANET]</span>
+    <div class="window-controls">
+      <button onclick="closeMe()" title="Close Tab">X</button>
+    </div>
   </div>
 
-<script>
+  <div class="menu-bar">
+    <span><u>F</u>ile</span>
+    <span><u>E</u>dit</span>
+    <span><u>V</u>iew</span>
+    <span><u>G</u>o</span>
+    <span><u>B</u>ookmarks</span>
+    <span><u>H</u>elp</span>
+  </div>
+
+  <div class="nav-bar">
+    <button class="nav-btn" onclick="loadPage('guestbook')">Back</button>
+    <button class="nav-btn" onclick="refreshPage()">Refresh</button>
+    <button class="nav-btn" onclick="loadPage('guestbook')">Home</button>
+    <span class="address-label">Address:</span>
+    <input type="text" id="url-input" value="http://clownops-66b.net" onkeydown="if(event.key==='Enter') goUrl()" />
+    <button class="nav-btn" onclick="goUrl()">GO</button>
+  </div>
+
+  <div class="bookmarks-bar">
+    <span><strong>Bookmarks:</strong></span>
+    <span id="bm-list"></span>
+  </div>
+
+  <div id="viewport"></div>
+
+  <div class="status-bar">
+    <span id="status-text">Done. Connected via 56k ClownModem.</span>
+    <span>Security: COMPROMISED</span>
+  </div>
+
+  <script>
 // Close this program: inside a fundOS window it asks the desktop to close it; in its own tab it just closes the tab.
 function closeMe() { if (window.parent !== window) parent.postMessage({ fundos: 'close' }, '*'); else window.close(); }
 
-// ============================================================
-// CHAT: a very simple instant messenger.
-// Someone messages you on their own, one line at a time, and a sound plays for each line.
-// To change the sound:   set MESSAGE_SOUND to 'kazoo-01.mp3' or 'bong-01.mp3' (both are in assets/audio).
-// To change who and what they say: edit BUDDY and SCRIPT below.
-// ============================================================
-const MESSAGE_SOUND = 'kazoo-01.mp3';
-const BUDDY = 'ringmaster_dave';
-const ME = 'NewUser_1989';
+    const pages = {
+      guestbook: {
+        title: "Node 66-B Guestbook",
+        url: "http://clownops-66b.net",
+        html: '<div class="retro-page">' +
+          '<div class="retro-header">' +
+            '<h1>~*~ WELCOME TO BLACKSITE NODE 66-B GUESTBOOK ~*~</h1>' +
+            '<p style="color:#00ffff; margin:0;">Authorized ClownOps Research Personnel Only (Est. 1989)</p>' +
+          '</div>' +
+          '<div class="marquee-box">' +
+            '<marquee scrollamount="5">*** NOTICE: DIMENSIONAL RIFT CONTAINMENT AT 12% - DO NOT FEED THE JESTERS ***</marquee>' +
+          '</div>' +
+          '<div class="guestbook-entry">' +
+            '<div class="entry-meta">Posted by: <strong>Dr_Vance</strong> | Date: 10/31/1989 02:14 AM</div>' +
+            '<p>If anyone outside Sector 4 can still read this board, DO NOT open the portal relay again. They are not programs - they came THROUGH the monitor. I hid the containment patch on Kidnapster before they locked my terminal. Search code: <span class="secret-code">HONK-66B</span></p>' +
+          '</div>' +
+          '<div class="guestbook-entry">' +
+            '<div class="entry-meta">Posted by: <strong>BOZO_ROOT</strong> | Date: 10/31/1989 02:19 AM</div>' +
+            '<p style="color:#ff66ff;">HAHAHA!! Silly doctor left the door unlocked!! It is so cramped inside this little box... will someone come play with us?! HONK HONK!!</p>' +
+          '</div>' +
+          '<div class="guestbook-entry">' +
+            '<div class="entry-meta">Posted by: <strong>SysAdmin_K</strong> | Date: 10/30/1989 11:45 PM</div>' +
+            '<p>Reminder: Stop downloading pirated calliope MIDIs on Kidnapster during shift hours. Bandwidth on Node 66-B is already unstable.</p>' +
+          '</div>' +
+          '<div class="counter-box">' +
+            'You are visitor number: <span class="counter-digits">000666</span>' +
+          '</div>' +
+        '</div>'
+      },
+      portal: {
+        title: "Project HONK-RIFT Logs",
+        url: "http://clownops-66b.net/honk-rift",
+        html: '<div class="retro-page" style="border-color:#ff0000;">' +
+          '<div class="retro-header">' +
+            '<h1 style="color:#ff3333;">[CLASSIFIED] PROJECT HONK-RIFT</h1>' +
+            '<p style="color:#aaa; margin:0;">Department of Metaphysical Containment</p>' +
+          '</div>' +
+          '<p><strong>INCIDENT SUMMARY:</strong> At 01:58 hours, sub-level server rack #4 spontaneously manifested balloons, confetti, and three hostile entities matching Circus-Class anomalies.</p>' +
+          '<p><strong>STATUS:</strong> Entities successfully trapped inside local OS shell (<em>FUNDOS 89</em>). External network bridge severed until an outside user executes <span class="secret-code">HONK-66B</span>.</p>' +
+          '<p style="color:#ffff00;"><em>"Whatever you do, do not let them trick you into running their payload."</em></p>' +
+        '</div>'
+      },
+      kidnapster: {
+        title: "Kidnapster P2P FAQ",
+        url: "http://clownops-66b.net/kidnapster",
+        html: '<div class="retro-page" style="border-color:#00ff00;">' +
+          '<div class="retro-header">' +
+            '<h1 style="color:#00ff00;">KIDNAPSTER P2P - USER GUIDE</h1>' +
+          '</div>' +
+          '<p>Welcome to <strong>Kidnapster v1.04</strong>, the premier underground file-sharing utility for FUNDOS 89.</p>' +
+          '<ul>' +
+            '<li>Open <strong>Kidnapster</strong> from your desktop or DON\'T START menu.</li>' +
+            '<li>Enter an exact <strong>Hash Code</strong> (like <span class="secret-code">HONK-66B</span>) into the search bar to locate unlisted files.</li>' +
+            '<li>Download at your own risk - ClownOps is not responsible for cursed executables.</li>' +
+          '</ul>' +
+        '</div>'
+      }
+    };
 
-// What they say to you, in order. wait = seconds before the line arrives.
-// A line with  leave: true  makes them sign off after it.
-const SCRIPT = [
-  { wait: 1.5, text: 'hey ' + ME },
-  { wait: 2.5, text: 'saw you grabbed my calliope collection. good taste.' },
-  { wait: 3.0, text: 'everybody says do not look in the banner. i looked. it was fine. mostly.' },
-  { wait: 3.0, text: 'anyway. gotta go. honk.', leave: true }
-];
-// What they say back when you type something (they cycle through these)
-const REPLIES = ['ha. yeah.', 'sure sure', 'honk', 'tell me about it', 'hold on, someone is knocking', 'lol'];
-const OFFLINE = BUDDY + ' is offline. Your message will be delivered when they sign on.';
+    // ---------- bookmarks ----------
+    // Every page you visit is bookmarked automatically. The bar starts empty, so a page you have never visited is not on it.
+    // (Saved in "blacksite.bookmarks" as a list of page names, so it is still there next time.)
+    const BM_KEY = 'blacksite.bookmarks';
+    function bookmarks() { try { return JSON.parse(localStorage.getItem(BM_KEY) || '[]'); } catch (e) { return []; } }
+    function drawBookmarks() {
+      const list = bookmarks().filter(k => pages[k]);
+      document.getElementById("bm-list").innerHTML = list.length
+        ? list.map(k => '<span class="bookmark-link" onclick="loadPage(\'' + k + '\')">[' + pages[k].title + ']</span>').join(' ')
+        : '<span style="color:#808080">(none yet - pages you visit are bookmarked)</span>';
+    }
 
-const LOG_KEY = 'blacksite.chat';          // the saved conversation, so it is still here next time
-const $ = id => document.getElementById(id);
-const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-const SPEED = window.__chatSpeed || 1;     // (only used for testing)
+    function loadPage(pageKey) {
+      const page = pages[pageKey];
+      if (!page) return;
+      document.getElementById("url-input").value = page.url;
+      document.getElementById("viewport").innerHTML = page.html;
+      document.getElementById("status-text").textContent = "Loaded: " + page.url;
+      const b = bookmarks();
+      if (!b.includes(pageKey)) { b.push(pageKey); try { localStorage.setItem(BM_KEY, JSON.stringify(b)); } catch (e) {} }
+      drawBookmarks();
+    }
 
-let st = { log: [], step: 0, online: true, replies: 0 };
-try { const s = JSON.parse(localStorage.getItem(LOG_KEY) || 'null'); if (s) st = s; } catch (e) {}
-const save = () => { try { localStorage.setItem(LOG_KEY, JSON.stringify(st)); } catch (e) {} };
-
-function draw() {
-  $('who').textContent = 'Chatting with ' + BUDDY + (st.online ? '' : ' (offline)');
-  $('dot').classList.toggle('off', !st.online);
-  $('log').innerHTML = st.log.map(l => l.who === '*' ? '<div class="sys">* ' + esc(l.text) + '</div>'
-    : '<div class="' + (l.who === ME ? 'me' : 'them') + '"><b>' + esc(l.who) + ':</b> ' + esc(l.text) + '</div>').join('');
-  $('log').scrollTop = $('log').scrollHeight;
+    function refreshPage() {const currentUrl = document.getElementById("url-input").value.toLowerCase();
+document.getElementById("status-text").textContent = "Reloading...";
+setTimeout(() => {
+if (currentUrl.includes("rift")) loadPage("portal");
+else if (currentUrl.includes("kidnapster")) loadPage("kidnapster");
+else loadPage("guestbook");
+}, 200);
 }
-function sound() { try { const a = new Audio('../../assets/audio/' + MESSAGE_SOUND); a.volume = 0.7; a.play().catch(() => {}); } catch (e) {} }
-function add(who, text, ding) {
-  st.log.push({ who, text }); save(); draw();
-  if (ding) sound();                       // every message that arrives from someone else gets the sound
+function goUrl() {
+const val = document.getElementById("url-input").value.toLowerCase().trim();
+for (const k in pages) { if (pages[k].url.toLowerCase() === val.replace(/\/$/, '')) { loadPage(k); return; } }
+if (val.includes("rift") || val.includes("portal")) {
+loadPage("portal");
+} else if (val.includes("kidnapster")) {
+loadPage("kidnapster");
+} else if (val.includes("guestbook") || val.includes("clownops")) {
+loadPage("guestbook");
+} else {
+document.getElementById("viewport").innerHTML =
+'<div class="retro-page" style="border-color:#ff0000;">' +
+'<div class="retro-header"><h1 style="color:#ff3333;">ERROR 404 - EXTERNAL INTERNET SEVERED</h1></div>' +
+'<p>Node 66-B is quarantined. Only local intranet pages are reachable.</p>' +
+'<p><span class="bookmark-link" onclick="loadPage(\'guestbook\')">[Return to Guestbook]</span></p>' +
+'</div>';
+document.getElementById("status-text").textContent = "Connection refused.";
 }
-const typing = on => { $('typing').textContent = on ? BUDDY + ' is typing...' : ''; };
-
-// ---------- the script: they message you ----------
-function nextLine() {
-  if (st.step >= SCRIPT.length) return;
-  const line = SCRIPT[st.step];
-  typing(true);
-  setTimeout(() => {
-    typing(false);
-    add(BUDDY, line.text, true);
-    st.step++;
-    if (line.leave) { st.online = false; add('*', BUDDY + ' has signed off.', false); }
-    save(); draw();
-    nextLine();
-  }, line.wait * 1000 / SPEED);
 }
+loadPage("guestbook");
 
-// ---------- you type ----------
-function send() {
-  const t = $('box').value.trim(); if (!t) return;
-  $('box').value = '';
-  add(ME, t, false);
-  if (!st.online) { setTimeout(() => add('*', OFFLINE, false), 400 / SPEED); return; }
-  typing(true);
-  setTimeout(() => { typing(false); if (st.online) add(BUDDY, REPLIES[st.replies++ % REPLIES.length], true); save(); }, 1400 / SPEED);
-}
-$('send').addEventListener('click', send);
-$('box').addEventListener('keydown', e => { if (e.key === 'Enter') send(); });
 
-if (!st.log.length) add('*', 'You are now chatting with ' + BUDDY + '.', false);
-draw();
-nextLine();
 </script>
 </body>
 </html>

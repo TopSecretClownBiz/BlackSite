@@ -30,6 +30,7 @@ body {
   margin: 8px;
   text-align: center;
   cursor: pointer;
+  position: relative;       /* so the unread-mail badge can sit on the icon */
   text-shadow: 1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000;
 }
 
@@ -50,7 +51,11 @@ body {
   bottom: 0;
   width: 100%;
   background: lime;
-  padding: 5px;
+  box-sizing: border-box;   /* exactly as wide as the screen, so the clock stays visible */
+  padding: 5px 110px 5px 5px;   /* extra room on the right for the clock */
+  display: flex;            /* one single row, always. Tabs get narrower when there are lots of them. */
+  flex-wrap: nowrap;
+  align-items: center;
   text-align: left;
   z-index: 999;
 }
@@ -62,6 +67,7 @@ body {
   padding: 5px 15px;
   font-weight: bold;
   cursor: pointer;
+  flex: none;
 }
 
 #start-menu {
@@ -146,18 +152,6 @@ body {
 }
 
 /* ---- the clock, bottom right ---- */
-#taskbar {
-  box-sizing: border-box;   /* so the taskbar is exactly as wide as the screen and the clock stays visible */
-  padding-right: 110px;
-  display: flex;            /* one single row, always. Tabs get narrower when there are lots of them. */
-  flex-wrap: nowrap;
-  align-items: center;
-}
-
-#start-button {
-  flex: none;
-}
-
 #clock {
   position: absolute;
   right: 5px;
@@ -176,10 +170,6 @@ body {
 }
 
 /* ---- unread mail badge on the Clown Mail icon ---- */
-.icon {
-  position: relative;
-}
-
 .badge {
   position: absolute;
   top: -6px;
