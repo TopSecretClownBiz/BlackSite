@@ -101,15 +101,57 @@
       font-size: 13px;
     }
 
-    .bookmarks-bar {
-      background: #0d0d0d;
-      border-bottom: 2px solid #00ff00;
-      padding: 4px 8px;
-      font-size: 12px;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
+    /* the Bookmarks dropdown in the menu bar */
+    .menu-item {
+      position: relative;
+    }
+
+    .menu-item.open {
+      background: #00ff00;
+      color: #000;
+    }
+
+    .dropdown {
+      display: none;
+      position: absolute;
+      top: 100%;
+      left: 0;
+      min-width: 290px;
+      max-height: 60vh;
+      overflow-y: auto;
+      background: #111;
+      border: 2px solid #00ff00;
+      box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.6);
+      padding: 2px 0;
+      z-index: 50;
+      text-align: left;
+      cursor: default;
+    }
+
+    .menu-item.open .dropdown {
+      display: block;
+    }
+
+    .dropdown div {
+      padding: 4px 12px;
+      color: #00ff00;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .dropdown div:hover {
+      background: #00ff00;
+      color: #000;
+    }
+
+    .dropdown .none {
+      color: #808080;
+      cursor: default;
+    }
+
+    .dropdown .none:hover {
+      background: none;
+      color: #808080;
     }
 
     .bookmark-link {
@@ -229,7 +271,7 @@
     <span><u>E</u>dit</span>
     <span><u>V</u>iew</span>
     <span><u>G</u>o</span>
-    <span><u>B</u>ookmarks</span>
+    <span class="menu-item" id="bm-item" onclick="toggleBookmarks(event)"><u>B</u>ookmarks<div id="bm-menu" class="dropdown"></div></span>
     <span><u>H</u>elp</span>
   </div>
 
@@ -240,11 +282,6 @@
     <span class="address-label">Address:</span>
     <input type="text" id="url-input" value="http://clownops-66b.net" onkeydown="if(event.key==='Enter') goUrl()" />
     <button class="nav-btn" onclick="goUrl()">GO</button>
-  </div>
-
-  <div class="bookmarks-bar">
-    <span><strong>Bookmarks:</strong></span>
-    <span id="bm-list"></span>
   </div>
 
   <div id="viewport"></div>
@@ -318,16 +355,23 @@ function closeMe() { if (window.parent !== window) parent.postMessage({ fundos: 
     };
 
     // ---------- bookmarks ----------
-    // Every page you visit is bookmarked automatically. The bar starts empty, so a page you have never visited is not on it.
-    // (Saved in "blacksite.bookmarks" as a list of page names, so it is still there next time.)
+    // Every page you visit is bookmarked automatically and appears in the Bookmarks menu (menu bar, top left).
+    // A page you have never visited is not in the list. (Saved in "blacksite.bookmarks" as a list of page names,
+    // so it is still there next time. The list scrolls, so there is room for as many pages as you add.)
     const BM_KEY = 'blacksite.bookmarks';
     function bookmarks() { try { return JSON.parse(localStorage.getItem(BM_KEY) || '[]'); } catch (e) { return []; } }
+    let currentPage = '';
     function drawBookmarks() {
       const list = bookmarks().filter(k => pages[k]);
-      document.getElementById("bm-list").innerHTML = list.length
-        ? list.map(k => '<span class="bookmark-link" onclick="loadPage(\'' + k + '\')">[' + pages[k].title + ']</span>').join(' ')
-        : '<span style="color:#808080">(none yet - pages you visit are bookmarked)</span>';
+      document.getElementById("bm-menu").innerHTML = list.length
+        ? list.map(k => '<div onclick="openBookmark(\'' + k + '\', event)">' + (k === currentPage ? '&#10003; ' : '&nbsp;&nbsp;&nbsp; ') + pages[k].title + '</div>').join('')
+        : '<div class="none">(none yet - pages you visit are bookmarked)</div>';
     }
+    function toggleBookmarks(e) { e.stopPropagation(); document.getElementById("bm-item").classList.toggle("open"); }
+    function closeBookmarks() { document.getElementById("bm-item").classList.remove("open"); }
+    function openBookmark(key, e) { e.stopPropagation(); closeBookmarks(); loadPage(key); }
+    document.addEventListener("click", closeBookmarks);                                   // click anywhere else to close it
+    document.addEventListener("keydown", e => { if (e.key === "Escape") closeBookmarks(); });
 
     function loadPage(pageKey) {
       const page = pages[pageKey];
@@ -335,6 +379,7 @@ function closeMe() { if (window.parent !== window) parent.postMessage({ fundos: 
       document.getElementById("url-input").value = page.url;
       document.getElementById("viewport").innerHTML = page.html;
       document.getElementById("status-text").textContent = "Loaded: " + page.url;
+      currentPage = pageKey;
       const b = bookmarks();
       if (!b.includes(pageKey)) { b.push(pageKey); try { localStorage.setItem(BM_KEY, JSON.stringify(b)); } catch (e) {} }
       drawBookmarks();
