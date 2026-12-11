@@ -16,7 +16,7 @@ body {
   flex-direction: column;
   flex-wrap: wrap;
   align-content: flex-start;
-  background: url('../assets/pics/fundos-wallpaper.jpg') no-repeat center center fixed;
+  background: url('../assets/pics/fundos-wallpaper.webp') no-repeat center center fixed;
   background-size: cover;
   image-rendering: pixelated;
 }
