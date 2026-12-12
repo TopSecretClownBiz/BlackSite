@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>FunTerm</title>
+<style>
+  @font-face { font-family: 'VT323'; src: url('../../fonts/VT323-Regular.ttf'); }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { display: flex; flex-direction: column; overflow: hidden; min-width: 520px; background: #c0c0c0; font: 13px Tahoma, "MS Sans Serif", Arial, sans-serif; user-select: none; }
+  .raised { border: 2px solid; border-color: #fff #404040 #404040 #fff; box-shadow: inset -1px -1px #808080, inset 1px 1px #dfdfdf; }
+  .title-bar { background: linear-gradient(90deg, #0a246a, #a6caf0); color: #fff; font-weight: bold; font-size: 15px; padding: 3px 4px; display: flex; justify-content: space-between; align-items: center; }
+  .wc button { width: 22px; height: 20px; padding: 0; line-height: 14px; font-weight: bold; font-size: 12px; margin-left: 2px; background: #c0c0c0; color: #000; cursor: pointer; font-family: inherit; }
+
+  #term { flex: 1; display: flex; flex-direction: column; min-height: 0; background: #000; color: #b8b8b8; padding: 8px 12px 10px; font: 20px/1.12 'VT323', 'Courier New', monospace; cursor: text; }
+  #screen { flex: 1; overflow-y: auto; overflow-x: hidden; min-height: 0; }
+  #screen div { white-space: pre; min-height: 1.12em; }
+  #screen::-webkit-scrollbar { width: 8px; } #screen::-webkit-scrollbar-thumb { background: #2a2a2a; }
+  #prompt { white-space: pre; min-height: 1.12em; color: #00e5e5; padding-top: 2px; }
+  .bar { background: #b000b0; color: #ffe000; }
+  .cur { display: inline-block; width: 0.55em; height: 0.9em; background: #b8b8b8; vertical-align: -1px; animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+</style>
+</head>
+<body>
+  <div class="title-bar">
+    <span>FunTerm - Terminal Emulator</span>
+    <span class="wc"><button class="raised" onclick="closeMe()" title="Close">X</button></span>
+  </div>
+  <div id="term"><div id="screen"></div><div id="prompt"></div></div>
+
+<script src="bbs-data.js"></script>
+<script>
+// Close this program: inside a fundOS window it asks the desktop to close it; in its own tab it just closes the tab.
+function closeMe() { if (window.parent !== window) parent.postMessage({ fundos: 'close' }, '*'); else window.close(); }
+
+// ============================================================
+// FUNTERM: a modem terminal. You dial a number; if a computer answers, you are in.
+// All the words (menus aside) are in bbs-data.js. This file is the machinery.
+// Any key pressed while the screen is still drawing skips ahead to the end of it.
+// ============================================================
+const $ = id => document.getElementById(id);
+const scr = $('screen'), prm = $('prompt');
+const SPEED = window.__bbsSpeed || 1;                     // (only used for testing)
+const LINE = 28;                                         // milliseconds per line: this is the slow "2400 baud" drawing
+const sleep = ms => new Promise(r => setTimeout(r, ms / SPEED));
+const modem = new Audio('../../assets/audio/dial-up-modem-02.mp3'); modem.volume = 0.7;
+
+let state = 'dial', buf = '', busy = false, fast = false, returnTo = 'menu';
+// a wait that ends early the moment a key is pressed (so the slow parts can always be skipped)
+async function nap(ms) {
+  const end = performance.now() + ms / SPEED;
+  while (!fast) { const left = end - performance.now(); if (left <= 0) break; await new Promise(r => setTimeout(r, Math.min(30, left))); }
+}
+const wait = nap;
+
+// text formatting: {c}{y}{m}{g}{w}{r}{b}{k} are colors, {#} is a magenta bar, {/} closes
+const COL = { c: '#00e5e5', y: '#ffe000', m: '#e000e0', g: '#00e000', w: '#ffffff', r: '#ff5050', b: '#6a8cff', k: '#8a8a8a' };
+const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const fmt = s => esc(s).replace(/\{(\/|#|[cymgwrbk])\}/g, (m, t) => t === '/' ? '</span>' : t === '#' ? '<span class="bar">' : '<span style="color:' + COL[t] + '">');
+const bar = t => '{#}' + (' ' + t).padEnd(76) + '{/}';
+
+async function print(lines, delay) {
+  for (const l of [].concat(lines)) {
+    const d = document.createElement('div'); d.innerHTML = fmt(l) || '&nbsp;';
+    scr.appendChild(d); scr.scrollTop = scr.scrollHeight;
+    if (!fast) await nap(delay === undefined ? LINE : delay);
+  }
+}
+function drawPrompt() {
+  if (busy) { prm.innerHTML = ''; return; }
+  const cur = '<span class="cur"></span>';
+  prm.innerHTML = state === 'dial'  ? '<span style="color:#8a8a8a">AT&gt;</span> ' + esc(buf) + cur
+    : state === 'menu'  ? 'Enter your choice here [=&gt; ' + cur
+    : state === 'board' ? 'Read which message [1-' + BBS.posts.length + ', Q to quit] =&gt; ' + cur
+    : state === 'files' ? 'View which file [1-' + BBS.files.length + ', Q to quit] =&gt; ' + cur
+    : '<span style="color:#8a8a8a">-- press any key --</span>' + cur;
+}
+async function run(fn) { busy = true; fast = false; drawPrompt(); try { await fn(); } catch (e) {} busy = false; fast = false; drawPrompt(); scr.scrollTop = scr.scrollHeight; }
+
+// ---------- the dialer ----------
+async function command(line) {
+  const safe = line.replace(/[{}]/g, '');
+  await print('{k}AT>{/} ' + safe, 0);
+  const u = safe.toUpperCase().trim(); if (!u) return;
+  if (u === 'HELP' || u === '?') {
+    await print(['', '{w}FUNTERM COMMANDS{/}', '  {c}ATDT <number>{/}   dial a phone number      example: ATDT 555-0100', '  {c}ATH{/}            hang up', '  {c}HELP{/}           this list', '']);
+    return;
+  }
+  const m = u.match(/^ATD[TP]?\s*(.*)$/);
+  if (m) {
+    let d = m[1].replace(/\D/g, ''); if (d.length === 11 && d[0] === '1') d = d.slice(1); if (d.length === 7) d = '702' + d;
+    if (d.length !== 10) { await print(['{r}ERROR{/}  a phone number has 7 digits, or 10 with the area code', '']); return; }
+    return dial(d);
+  }
+  if (u === 'AT' || u === 'ATZ' || u === 'ATH') { await print(['OK', '']); return; }
+  await print(['{r}ERROR{/}  type HELP for commands', '']);
+}
+async function dial(key) {
+  await print(['', '{w}DIALING (' + key.slice(0, 3) + ') ' + key.slice(3, 6) + '-' + key.slice(6) + '...{/}']);
+  modem.currentTime = 0; modem.play().catch(() => {});
+  await wait(3800); modem.pause();                                  // the modem screech
+  if (key === BBS.numbers.main) {
+    await print('{g}CONNECT 2400{/}'); await wait(600);
+    const boxLine = (t, c) => '{y}    |{/}{' + c + '}' + t.padEnd(46) + '{/}{y}|{/}';          // each line is padded to the exact width, so the right edge always lines up
+    await print(['', '{y}    .----------------------------------------------.{/}', boxLine('   T H E   F U N H O U S E   B B S', 'w'),
+      boxLine('   ~*~  sysop: ' + BBS.sysop + '  ~*~', 'c'), boxLine('   (702) 555-0142    2400 baud    24 hrs', 'k'),
+      "{y}    '----------------------------------------------'{/}", '{m}        \\  /\\  /\\  /\\  /\\  /\\  /\\  /\\  /{/}', '{m}         \\/  \\/  \\/  \\/  \\/  \\/  \\/  \\/{/}']);
+    state = 'menu'; await showMenu();
+  } else if (key === BBS.numbers.hidden) {
+    await print('{g}CONNECT 300{/}'); await wait(900);
+    await print(BBS.hidden, 380); await print(['', 'NO CARRIER', '']); state = 'dial';
+  } else if (BBS.voices[key]) {
+    await print(BBS.voices[key], 700); await print(['', 'NO CARRIER', '']); state = 'dial';
+  } else {
+    await print(['', 'NO CARRIER', '']); state = 'dial';
+  }
+}
+
+// ---------- inside the BBS ----------
+async function showMenu() {
+  state = 'menu';
+  await print(['', bar('THE FUNHOUSE BBS  -=-  Main Menu'), '', '  {c}[M]{/} {w}Message Board{/}', '  {c}[F]{/} {w}File Library{/}', '  {c}[C]{/} {w}Last Callers{/}', '  {c}[P]{/} {w}Page the Sysop{/}', '  {c}[G]{/} {w}Goodbye / Logoff{/}', '', '{k}  Sysop: ' + BBS.sysop + '        You are caller #3,141{/}', '']);
+}
+async function showBoard() {
+  state = 'board';
+  await print(['', bar('MESSAGE BOARD'), ''].concat(BBS.posts.map((p, i) => '  {c}' + (i + 1) + ']{/} ' + p.subject.padEnd(30) + '{y}' + p.from.padEnd(16) + '{/}{k}' + p.date + '{/}'), ['', '  {c}[Q]{/} Back to the main menu', '']));
+}
+async function readPost(i) {
+  const p = BBS.posts[i]; state = 'hold'; returnTo = 'board';
+  await print(['', bar('MESSAGE ' + (i + 1) + ' OF ' + BBS.posts.length), '{w}Subject:{/} ' + p.subject, '{w}From:{/}    ' + p.from, '{w}Date:{/}    ' + p.date, ''].concat(p.body, ['']));
+}
+async function showFiles() {
+  state = 'files';
+  await print(['', bar('FILE LIBRARY'), ''].concat(BBS.files.map((f, i) => '  {c}' + (i + 1) + ']{/} ' + f.name.padEnd(16) + '{k}' + f.size.padEnd(6) + '{/}' + f.desc), ['', '  {c}[Q]{/} Back to the main menu', '']));
+}
+async function viewFile(i) {
+  const f = BBS.files[i]; state = 'hold'; returnTo = 'files';
+  await print(['', bar(f.name), ''].concat(f.text, ['']));
+}
+async function showCallers() {
+  state = 'hold'; returnTo = 'menu';
+  await print(['', bar('LAST CALLERS'), ''].concat(BBS.callers.map(c => '  {y}' + c.who.padEnd(18) + '{/}' + c.when.padEnd(20) + (c.note || '')), ['']));
+}
+async function pageSysop() { state = 'hold'; returnTo = 'menu'; await print([''].concat(BBS.page, ['']), 650); }
+async function goodbye() { await print(['', '{g}Thanks for calling The Funhouse!{/}', '{k}Remember: nobody is watching.{/}', '', 'NO CARRIER', '']); state = 'dial'; }
+
+// ---------- the keyboard ----------
+addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || e.key === 'Tab') return;
+  if (busy) { fast = true; e.preventDefault(); return; }               // any key skips the slow drawing
+  const k = e.key;
+  if (state === 'dial') {
+    if (k === 'Enter') { const line = buf; buf = ''; run(() => command(line)); }
+    else if (k === 'Backspace') { buf = buf.slice(0, -1); drawPrompt(); }
+    else if (k.length === 1 && buf.length < 40) { buf += k; drawPrompt(); }
+    e.preventDefault(); return;
+  }
+  if (state === 'hold') { e.preventDefault(); run(returnTo === 'board' ? showBoard : returnTo === 'files' ? showFiles : showMenu); return; }
+  const c = k.toLowerCase();
+  if (state === 'menu') {
+    if (c === 'm') run(showBoard); else if (c === 'f') run(showFiles); else if (c === 'c') run(showCallers); else if (c === 'p') run(pageSysop); else if (c === 'g') run(goodbye);
+  } else if (state === 'board') {
+    if (c === 'q') run(showMenu); else if (/^[1-9]$/.test(c) && BBS.posts[+c - 1]) run(() => readPost(+c - 1));
+  } else if (state === 'files') {
+    if (c === 'q') run(showMenu); else if (/^[1-9]$/.test(c) && BBS.files[+c - 1]) run(() => viewFile(+c - 1));
+  }
+  e.preventDefault();
+});
+addEventListener('click', () => window.focus());
+
+// ---------- start ----------
+run(() => print(['{w}FUNTERM v1.0{/}  -  Hayes-compatible 2400 baud modem', '{k}Type HELP for commands.{/}', '', '{y}Tip:{/} to call a number, type {c}ATDT{/} and then the number.   Example: {c}ATDT 555-0100{/}', '']));
+</script>
+</body>
+</html>

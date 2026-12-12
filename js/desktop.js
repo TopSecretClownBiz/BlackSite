@@ -35,6 +35,7 @@ const APPS = {
   'recycle-bin':    { label: 'Recycle Bin',    w: 700, h: 420 },
   'clown-mail':     { label: 'Clown Mail',     w: 820, h: 540 },
   'chat':           { label: 'Chat',           w: 460, h: 440 },
+  'bbs':            { label: 'FunTerm',        w: 720, h: 560 },
   'clown-explorer': { label: 'Clown Explorer', w: 820, h: 620 },
   'street':         { label: 'Main Street',    tab: true }
 };
