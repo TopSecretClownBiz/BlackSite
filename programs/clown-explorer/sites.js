@@ -36,6 +36,22 @@ const pages = {
 <div class="entry-meta">Posted by: <strong>SysAdmin_K</strong> | Date: 10/30/1989 11:45 PM</div>
 <p>Reminder: Stop downloading pirated calliope MIDIs on Kidnapster during shift hours. Bandwidth on Node 66-B is already unstable.</p>
 </div>
+<!-- ===== PLACEHOLDER POST: START (delete everything down to PLACEHOLDER POST: END when you no longer need it) ===== -->
+<div class="guestbook-entry" style="border-color:#ffff00;">
+<div class="entry-meta">Posted by: <strong>PLACEHOLDER</strong> | Date: n/a | <span style="color:#ff6666;">DELETE ME LATER</span></div>
+<p style="color:#ffff00;"><strong>DEV NOTES:</strong> every address, number and code in the game so far, in one place.</p>
+<p><strong>WEBSITES</strong> (click to visit; each one is bookmarked once visited):<br>
+<span class="bookmark-link" data-go="guestbook">clownops-66b.net</span> - this guestbook<br>
+<span class="bookmark-link" data-go="portal">clownops-66b.net/honk-rift</span> - the classified HONK-RIFT logs<br>
+<span class="bookmark-link" data-go="kidnapster">clownops-66b.net/kidnapster</span> - the Kidnapster user guide</p>
+<p><strong>PHONE NUMBERS</strong> (dial them in FunTerm: ATDT then the number):<br>
+(702) 555-0142 - The Funhouse BBS, run by xX_giggles_Xx<br>
+(702) 555-0166 - ClownOps backup node 66-B (hidden; Dr_Vance posts it on the BBS)<br>
+(702) 555-0199 - Mister Mustard corn dog hotline (a voice answers)</p>
+<p><strong>CODES</strong> (type into Kidnapster's search bar):<br>
+<span class="secret-code">HONK-66B</span> - the containment patch</p>
+</div>
+<!-- ===== PLACEHOLDER POST: END ===== -->
 <div class="counter-box">You are visitor number: <span class="counter-digits">000666</span>
 </div>
 </div>

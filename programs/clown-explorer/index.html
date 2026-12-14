@@ -310,6 +310,8 @@ function closeMe() { if (window.parent !== window) parent.postMessage({ fundos: 
         ? list.map(k => '<div onclick="openBookmark(\'' + k + '\', event)">' + (k === currentPage ? '&#10003; ' : '&nbsp;&nbsp;&nbsp; ') + pages[k].title + '</div>').join('')
         : '<div class="none">(none yet - pages you visit are bookmarked)</div>';
     }
+    // Links inside pages: write <span class="bookmark-link" data-go="pagename">text</span> and clicking it opens that page.
+    document.getElementById("viewport").addEventListener("click", e => { const a = e.target.closest("[data-go]"); if (a) loadPage(a.dataset.go); });
     function toggleBookmarks(e) { e.stopPropagation(); document.getElementById("bm-item").classList.toggle("open"); }
     function closeBookmarks() { document.getElementById("bm-item").classList.remove("open"); }
     function openBookmark(key, e) { e.stopPropagation(); closeBookmarks(); loadPage(key); }
