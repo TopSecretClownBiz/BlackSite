@@ -5,6 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>THIS HIDDEN WEBPAGE HAS BEEN SEIZED</title>
 <style>
+  /* THE KNOBS: change these to move the logos or tilt the tape */
+  :root {
+    --angle: 28deg;            /* how steeply the two strips of tape tilt */
+    --gap: 42vw;               /* the empty space in the middle where the tape crosses. Bigger = logos sit further apart */
+    --seal: min(22vw, 36vh);   /* width of the seal */
+    --badge: min(16.5vw, 27vh);  /* width of the badge */
+  }
+
   * { box-sizing: border-box; margin: 0; padding: 0; }
 
   body {
@@ -83,15 +91,15 @@
 
   .logos {
     position: relative;
-    width: 100%;
+    width: min(98vw, 1700px);             /* wider than the text column, so the logos can sit out on the sides */
     display: grid;
-    grid-template-columns: 1fr minmax(110px, 210px) 1fr;
+    grid-template-columns: 1fr var(--gap) 1fr;
     align-items: center;
-    gap: 18px;
+    gap: 0;
   }
-  .seal-wrap { position: relative; justify-self: end; width: clamp(140px, min(26vw, 36vh), 315px); }
+  .seal-wrap { position: relative; justify-self: end; width: var(--seal); }
   .seal-wrap img, .badge-img { display: block; width: 100%; height: auto; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.95)); }
-  .badge-img { justify-self: start; width: clamp(120px, min(21vw, 29vh), 255px); }
+  .badge-img { justify-self: start; width: var(--badge); }
 
   .center-print {
     margin-top: 12px;
@@ -107,6 +115,7 @@
     left: 50.1%;
     top: 58.3%;
     width: 15%;
+    min-width: 36px;                      /* big enough for a finger on a phone */
     aspect-ratio: 1;
     transform: translate(-50%, -50%);
     border: 0;
@@ -149,8 +158,8 @@
   .tape::before { top: 0; }
   .tape::after  { bottom: 0; }
   /* the X crosses in the gap between the two logos, so each strip only covers the top and bottom of a logo */
-  .tape.a { top: 50%; transform: translate(-50%, -50%) rotate(-21deg); }
-  .tape.b { top: 50%; transform: translate(-50%, -50%) rotate(21deg); }
+  .tape.a { top: 50%; transform: translate(-50%, -50%) rotate(calc(-1 * var(--angle))); }
+  .tape.b { top: 50%; transform: translate(-50%, -50%) rotate(var(--angle)); }
 
   /* ---------- the hidden login ---------- */
   .overlay {
@@ -210,11 +219,16 @@
   .status { min-height: 16px; margin-top: 10px; color: #1de9b6; font-size: 12px; letter-spacing: 1px; }
   .fine-print { margin-top: 10px; font-size: 10.5px; color: #7c8d9e; line-height: 1.4; }
 
+  /* phones and other narrow screens: the tape gets its own band above the logos, and the logos sit side by side underneath */
   @media (max-width: 760px) {
-    .logos { grid-template-columns: 1fr 1fr; }
-    .logos .gap { display: none; }
-    .seal-wrap { justify-self: center; }
-    .badge-img { justify-self: center; }
+    :root { --angle: 14deg; --seal: 41vw; --badge: 30vw; }
+    .logos { grid-template-columns: 1fr 1fr; row-gap: 12px; }
+    .logos .gap { display: block; grid-row: 1; grid-column: 1 / -1; height: 30vw; }
+    .seal-wrap { grid-row: 2; grid-column: 1; justify-self: center; }
+    .badge-img { grid-row: 2; grid-column: 2; justify-self: center; }
+    .tape.a, .tape.b { top: 15vw; }
+    .seizure-header h1 { font-size: clamp(20px, 6.2vw, 36px); }
+    .warrant-text, .agency-subtext { font-size: 14px; }
   }
 </style>
 </head>
