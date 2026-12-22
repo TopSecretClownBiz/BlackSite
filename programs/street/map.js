@@ -22,8 +22,8 @@ window.STREET = {
     // School St runs west to east across the north end of Main. Facing north = City School. Left = west, right = east, back = south (down Main).
     'school-st-center': { left: 'school-st-left', right: 'school-st-right', back: 'main-st-north-center' },
     'school-st-left':   { right: 'school-st-center' },
-    'school-st-right':  { left: 'school-st-center', right: 'school-st-far-east' },
-    'school-st-far-east': { left: 'school-st-right', right: 'desert-st-north' },
+    'school-st-right':  { left: 'school-st-center', forward: 'school-st-far-east' },
+    'school-st-far-east': { back: 'school-st-right', right: 'desert-st-north' },
 
     // Desert St: the perimeter road outside the brick wall. Runs north-south, this stretch facing south.
     'desert-st-north': { left: 'school-st-far-east' }
