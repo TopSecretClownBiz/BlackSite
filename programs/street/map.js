@@ -26,6 +26,7 @@ window.STREET = {
     'school-st-far-east': { back: 'school-st-right', right: 'desert-st-north' },
 
     // Desert St: the perimeter road outside the brick wall. Runs north-south, this stretch facing south.
-    'desert-st-north': { left: 'school-st-far-east' }
+    'desert-st-north': { left: 'school-st-far-east', forward: 'desert-st-south' },
+    'desert-st-south': { back: 'desert-st-north' }
   }
 };
