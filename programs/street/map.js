@@ -22,7 +22,17 @@ window.STREET = {
     // School St runs west to east across the north end of Main. Facing north = City School. Left = west, right = east, back = south (down Main).
     'school-st-center': { left: 'school-st-left', right: 'school-st-right', back: 'main-st-north-center' },
     'school-st-left':   { right: 'school-st-center' },
-    'school-st-right':  { left: 'school-st-center', forward: 'school-st-far-east' },
+    'school-st-right':  { left: 'school-st-center', forward: 'school-st-far-east', right: 'housing-north' },
+
+    // Housing: identical company houses. These three pictures (north/south/inner) get reused for every
+    // housing row in the game -- only the scene id and exits change, the art stays the same.
+    'housing-north': { back: 'school-st-right', left: 'housing-north-left', right: 'housing-north-right', forward: 'housing-south' },
+    'housing-north-left':  { right: 'housing-north' },
+    'housing-north-right': { left: 'housing-north' },
+
+    'housing-south': { back: 'housing-north', left: 'housing-south-left', right: 'housing-south-right' },
+    'housing-south-left':  { right: 'housing-south' },
+    'housing-south-right': { left: 'housing-south' },
     'school-st-far-east': { back: 'school-st-right', right: 'desert-st-north' },
 
     // Desert St: the perimeter road outside the brick wall. Runs north-south, this stretch facing south.
